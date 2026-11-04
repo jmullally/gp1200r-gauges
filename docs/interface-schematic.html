@@ -1,0 +1,778 @@
+<title>GP1200R Dash Interface</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: one technical-manual column; each circuit sheet is a full-width drawing with notes beneath */
+:root {
+  --bg: #f2f3ef;
+  --panel: #fbfbf8;
+  --ink: #1c2321;
+  --muted: #5b6662;
+  --rule: #d2d7d2;
+  --wire: #1f5a82;
+  --accent: #b0441f;
+  --warn: #8a5a00;
+  --warn-bg: #f6ecd6;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Barlow", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131817; --panel: #1a2120; --ink: #e2e7e4; --muted: #98a39e; --rule: #2d3634;
+    --wire: #72b2de; --accent: #e47d57; --warn: #e3ad55; --warn-bg: #2b2416; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131817; --panel: #1a2120; --ink: #e2e7e4; --muted: #98a39e; --rule: #2d3634;
+  --wire: #72b2de; --accent: #e47d57; --warn: #e3ad55; --warn-bg: #2b2416; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px; }
+header { display: flex; flex-direction: column; gap: 10px; border-bottom: 2px solid var(--ink); padding-bottom: 20px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--font-display); font-size: clamp(36px, 6vw, 56px); line-height: 1; margin: 0; letter-spacing: .01em; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-size: 28px; margin: 0; letter-spacing: .02em; text-wrap: balance; display: flex; gap: 12px; align-items: baseline; }
+h2 .tag { font-family: var(--font-mono); font-size: 14px; color: var(--accent); font-weight: 600; }
+h3 { font-size: 17px; margin: 0; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+.lede { font-size: 18px; color: var(--muted); max-width: 70ch; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-family: var(--font-mono); font-size: 12px; padding: 3px 9px; border: 1px solid var(--rule); border-radius: 99px; color: var(--muted); }
+.chip.draft { border-color: var(--warn); color: var(--warn); }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.sheet { background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; overflow-x: auto; }
+.sheet svg { display: block; min-width: 760px; width: 100%; height: auto; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px 32px; }
+.notes > div { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+ul, ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; max-width: 72ch; }
+code, .mono { font-family: var(--font-mono); font-size: .88em; }
+.callout { background: var(--warn-bg); border-left: 3px solid var(--warn); padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; }
+.callout h3 { color: var(--warn); }
+.tbl { overflow-x: auto; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 500; background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+td.mono, td .mono { white-space: nowrap; }
+.legend { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 22px; height: 0; border-top: 2px solid var(--wire); display: inline-block; }
+.sw.ink { border-color: var(--ink); }
+.sw.pwr { border: 0; width: auto; height: auto; color: var(--accent); font-family: var(--font-mono); font-weight: 600; }
+
+/* schematic drawing */
+.sch { color: var(--ink); font-family: var(--font-mono); font-size: 11px; }
+.sch path, .sch line, .sch rect, .sch circle { stroke: currentColor; stroke-width: 1.6; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.sch .w { stroke: var(--wire); stroke-width: 1.8; }
+.sch .body { fill: var(--panel); }
+.sch .fi { fill: currentColor; stroke: none; }
+.sch .thin { stroke-width: 1; }
+.sch .dot { fill: var(--wire); stroke: none; }
+.sch text { fill: var(--ink); stroke: none; }
+.sch .lbl { fill: var(--muted); }
+.sch .net { fill: var(--wire); font-weight: 600; }
+.sch .pwr { fill: var(--accent); font-weight: 600; }
+.sch .pin { font-size: 10px; fill: var(--muted); }
+.sch .box { fill: var(--panel); stroke: currentColor; }
+.sch .big { font-size: 12px; font-weight: 600; fill: var(--ink); }
+@media (max-width: 600px) { body { font-size: 15px; } h2 { font-size: 24px; } }
+</style>
+
+<svg class="sch" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round" id="R"><path d="M0 0H8M32 0H40"/><rect style="fill:var(--panel)" x="8" y="-5" width="24" height="10"/></g>
+    <g style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round" id="C"><path d="M0 0H17M23 0H40M17 -10V10M23 -10V10"/></g>
+    <g style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round" id="CP"><path d="M0 0H17M23 0H40M17 -10V10M24 -10Q20 0 24 10"/><text style="fill:var(--muted);stroke:none;font-size:10px" x="9" y="-6">+</text></g>
+    <g style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round" id="D"><path d="M0 0H12M28 0H40M28 -8V8"/><path style="fill:currentColor;stroke:none" d="M12 -8L28 0L12 8Z"/></g>
+    <g style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round" id="Z"><path d="M0 0H12M28 0H40M24 -10L28 -8V8L32 10"/><path style="fill:currentColor;stroke:none" d="M12 -8L28 0L12 8Z"/></g>
+    <g style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round" id="F"><rect style="fill:var(--panel)" x="6" y="-5" width="28" height="10" rx="2"/><path d="M0 0H40"/></g>
+    <g style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round" id="gnd"><path d="M0 0V6M-10 6H10M-6 10H6M-2 14H2"/></g>
+    <g style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round" id="nmos"><path d="M0 0H12M12 -14V14M18 -16V-6M18 -4V4M18 6V16M18 -11H30V-30M18 11H30V30M18 0H30V11"/><path style="fill:currentColor;stroke:none" d="M19 0L25 -3V3Z"/></g>
+    <g style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round" id="pmos"><path d="M0 0H18V12M60 0H42V12M15 12H24M27 12H33M36 12H45M30 12V4H18M15 20H45M30 20V40"/><path style="fill:currentColor;stroke:none" d="M30 5L27 10H33Z"/></g>
+    <g style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round" id="npn"><path d="M0 0H14M14 -14V14M14 -6L30 -18V-30M14 6L30 18V30"/><path style="fill:currentColor;stroke:none" d="M28 16.5L20.3 15.1L24.5 9.5Z"/></g>
+    <g style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round" id="opto">
+      <rect style="fill:var(--panel)" x="8" y="-34" width="64" height="68" rx="2"/>
+      <path d="M0 -20H22V-8M16 2H28M22 2V20H0M52 -12V12M52 -6L64 -14V-20H80M52 6L64 14V20H80"/>
+      <path style="fill:currentColor;stroke:none" d="M16 -8H28L22 2Z"/>
+      <path style="stroke-width:1" d="M32 -8L44 -2M32 2L44 8"/>
+      <path style="fill:currentColor;stroke:none" d="M44 -2L38.4 -2L40.6 -6.4ZM44 8L38.4 8L40.6 3.6Z"/>
+      <path style="fill:currentColor;stroke:none" d="M62 12.7L55.4 11.9L58.7 6.9Z"/>
+    </g>
+    <g style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round" id="inv"><path d="M0 0H10M10 -14V14L40 0ZM48 0H60"/><circle style="fill:var(--panel)" cx="44" cy="0" r="4"/><path style="stroke-width:1" d="M16 4H24V-4M20 4V-4H28"/></g>
+    <g style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round" id="sw"><path d="M0 0H8M32 0H40M8 -8H32M20 -8V-14"/><circle style="fill:var(--panel)" cx="10" cy="0" r="2.5"/><circle style="fill:var(--panel)" cx="30" cy="0" r="2.5"/></g>
+  </defs>
+</svg>
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">2001 Yamaha GP1200R · digital dash · interface board</div>
+  <h1>GP1200R Dash Interface</h1>
+  <p class="lede">Perfboard circuit that sits between the ski's original meter harness and the Qualia ESP32-S3. It switches its own power on when you press start, conditions every ski signal down to 3.3&nbsp;V, and draws only microamps when the ski is off.</p>
+  <div class="chips">
+    <span class="chip draft">Rev A · draft, not yet built</span>
+    <span class="chip">all through-hole</span>
+    <span class="chip">source: service manual LIT-18616-02-15, pp. 7-32 to 7-40</span>
+  </div>
+</header>
+
+<section>
+  <h2>How it fits together</h2>
+  <p>Every ski wire enters through one 12-pin connector, <b>J1</b>. On the 12&nbsp;V side, the board holds the latching power switch and drivers. On the 3.3&nbsp;V side are the Qualia, the ADC, the I/O expander, GPS and IMU. Optocouplers form the boundary between them, so a voltage spike on the ski harness can't reach the ESP32.</p>
+  <div class="legend">
+    <span><i class="sw"></i>wire</span>
+    <span><i class="sw ink"></i>part</span>
+    <span><b class="sw pwr">V12P</b> always-on 12&nbsp;V after protection</span>
+    <span><b class="sw pwr">V12SW</b> 12&nbsp;V only while the dash is on</span>
+    <span><b class="sw pwr">3V3</b> from the Qualia's STEMMA QT port</span>
+  </div>
+</section>
+
+<section>
+  <div class="callout">
+    <h3>Check these on the ski in spring, before installing (multimeter only)</h3>
+    <p>The ski is in storage until spring. Build and bench-test the board first, using the ski simulator in place of the real signals.</p>
+    <ol>
+      <li><b>Constant power.</b> Unplug the meter's 6-pin connector and measure red (R) to black (B). Expect about 12.5&nbsp;V with the ski off.</li>
+      <li><b>Start wire.</b> Measure chocolate (Ch) to B while pressing start, lanyard attached. Expect about 12&nbsp;V while pressed and 0&nbsp;V released. This cranks the engine, so keep it to a couple of seconds, or do it with the ski in the water.</li>
+      <li><b>Tach wire.</b> Measure green (G) to B with the engine idling. Use the flush hose or have the ski in the water. Note both the DC and the AC reading, and the Hz reading if your meter has one. The input is built to cope with anything from about 5 to 40&nbsp;V, but the reading tells us the waveform.</li>
+      <li><b>Senders.</b> Measure fuel (W/L to B) and oil (L to B) resistance and note the tank levels. The manual gives 0–8&nbsp;Ω at one end and about 780&nbsp;Ω at the other. It doesn't say which end is full.</li>
+      <li><b>Buzzer.</b> Put 12&nbsp;V across it, with the meter in series on its current range. It should sound and draw under 150&nbsp;mA.</li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <h2>Harness connector J1 <span class="tag">Deutsch DT 12-pin</span></h2>
+  <p>Build an adapter harness from the pigtails cut off your dead meter. Each pigtail plugs into the ski's own connectors, and its wires land on J1. A few grounds and the buzzer's + lead are joined inside the adapter, which is how everything fits in 12 pins.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>J1</th><th>Net</th><th>Ski wire (pigtail)</th><th>What it carries</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">1</td><td class="mono">+12V</td><td>R, 6-pin natural. Also join buzzer L/R here</td><td>Battery, always on (10&nbsp;A fuse)</td></tr>
+      <tr><td class="mono">2</td><td class="mono">GND</td><td>B, 6-pin natural. Also join the B wires from speed, fuel and oil here</td><td>Ground, single star point</td></tr>
+      <tr><td class="mono">3</td><td class="mono">CH</td><td>Ch, single-pin</td><td>12&nbsp;V while the start button is held</td></tr>
+      <tr><td class="mono">4</td><td class="mono">TACH</td><td>G, 6-pin natural</td><td>Engine-running pulses from the CDI</td></tr>
+      <tr><td class="mono">5</td><td class="mono">OH1</td><td>Gy/B, 6-pin natural</td><td>Overheat 1. CDI pulls to ground (intermittent beep)</td></tr>
+      <tr><td class="mono">6</td><td class="mono">OH2</td><td>Gy/R, 6-pin natural</td><td>Overheat 2. CDI pulls to ground (steady beep)</td></tr>
+      <tr><td class="mono">7</td><td class="mono">EXH</td><td>Gy/Y, 6-pin natural</td><td>Exhaust temp. CDI pulls to ground</td></tr>
+      <tr><td class="mono">8</td><td class="mono">SPD+</td><td>R/W, white 3-pin</td><td>10&nbsp;V supply out to the paddle-wheel sensor</td></tr>
+      <tr><td class="mono">9</td><td class="mono">SPD</td><td>Y, white 3-pin</td><td>Square wave, 2 pulses per paddle turn</td></tr>
+      <tr><td class="mono">10</td><td class="mono">FUEL</td><td>W/L, green 2-pin</td><td>Fuel sender, 0–800&nbsp;Ω to ground</td></tr>
+      <tr><td class="mono">11</td><td class="mono">OIL</td><td>L, white 2-pin</td><td>Oil sensor: 300, 100 or 0&nbsp;Ω to ground</td></tr>
+      <tr><td class="mono">12</td><td class="mono">BUZ−</td><td>L/B, long blue lead</td><td>Buzzer low side, switched by Q4</td></tr>
+    </tbody>
+  </table></div>
+  <p>Separate small connectors: <b>J2</b> to the two sealed buttons and <b>J3</b> to the water-temperature thermistor (NTC).</p>
+</section>
+
+<section>
+  <h2>Power and auto-on latch <span class="tag">Sheet A</span></h2>
+  <div class="sheet">
+    <svg class="sch" viewBox="0 0 900 430" role="img" aria-label="Power input, latching P-MOSFET switch, wake logic and 5 volt regulator">
+      <path class="w" d="M100 80H110M150 80H170M210 80H470M260 80V130M260 170V180M310 80V130M310 170V180M380 80V110M380 150V170M420 80V110M420 150V170M380 170H500M500 120V190M500 230V300M500 265H640V300M500 360V390M640 360V390M710 330H760M730 330V340M730 380V390M530 80H600M750 80H780M675 125V140
+        M120 250H140M180 250H200M240 250H280V330M120 290H140M180 290H200M240 290H280M120 330H140M180 330H200M240 330H470M310 330V340M310 380V390M370 330V340M370 380V390M430 330V340M430 380V390"/>
+      <use href="#F" transform="translate(110,80)"/>
+      <use href="#D" transform="translate(170,80)"/>
+      <use href="#Z" transform="translate(260,170) rotate(-90)"/>
+      <use href="#CP" transform="translate(310,130) rotate(90)"/>
+      <use href="#Z" transform="translate(380,150) rotate(-90)"/>
+      <use href="#R" transform="translate(420,110) rotate(90)"/>
+      <use href="#pmos" transform="translate(470,80)"/>
+      <use href="#R" transform="translate(500,190) rotate(90)"/>
+      <use href="#nmos" transform="translate(470,330)"/>
+      <use href="#npn" transform="translate(670,330) scale(-1,1)"/>
+      <use href="#R" transform="translate(670,330)"/>
+      <use href="#R" transform="translate(730,340) rotate(90)"/>
+      <use href="#R" transform="translate(140,250)"/><use href="#D" transform="translate(200,250)"/>
+      <use href="#R" transform="translate(140,290)"/><use href="#D" transform="translate(200,290)"/>
+      <use href="#R" transform="translate(140,330)"/><use href="#D" transform="translate(200,330)"/>
+      <use href="#Z" transform="translate(310,380) rotate(-90)"/>
+      <use href="#CP" transform="translate(370,340) rotate(90)"/>
+      <use href="#R" transform="translate(430,340) rotate(90)"/>
+      <use href="#gnd" transform="translate(260,180)"/><use href="#gnd" transform="translate(310,180)"/>
+      <use href="#gnd" transform="translate(500,390)"/><use href="#gnd" transform="translate(640,390)"/>
+      <use href="#gnd" transform="translate(730,390)"/><use href="#gnd" transform="translate(675,140)"/>
+      <use href="#gnd" transform="translate(310,390)"/><use href="#gnd" transform="translate(370,390)"/><use href="#gnd" transform="translate(430,390)"/>
+      <rect class="box" x="600" y="55" width="150" height="70" rx="2"/>
+      <g>
+        <circle class="dot" cx="260" cy="80" r="3"/><circle class="dot" cx="310" cy="80" r="3"/><circle class="dot" cx="380" cy="80" r="3"/><circle class="dot" cx="420" cy="80" r="3"/>
+        <circle class="dot" cx="420" cy="170" r="3"/><circle class="dot" cx="500" cy="170" r="3"/><circle class="dot" cx="500" cy="265" r="3"/><circle class="dot" cx="730" cy="330" r="3"/>
+        <circle class="dot" cx="280" cy="290" r="3"/><circle class="dot" cx="280" cy="330" r="3"/><circle class="dot" cx="310" cy="330" r="3"/><circle class="dot" cx="370" cy="330" r="3"/><circle class="dot" cx="430" cy="330" r="3"/>
+      </g>
+      <text class="pwr" x="95" y="84" text-anchor="end">J1-1 +12V</text>
+      <text class="lbl" x="95" y="98" text-anchor="end">(R, constant)</text>
+      <text class="lbl" x="130" y="68" text-anchor="middle">F1 2A</text>
+      <text class="lbl" x="190" y="64" text-anchor="middle">D1 1N5822</text>
+      <text class="lbl" x="252" y="150" text-anchor="end">D2</text>
+      <text class="lbl" x="252" y="164" text-anchor="end">P6KE20A</text>
+      <text class="lbl" x="318" y="148">C1</text><text class="lbl" x="318" y="162">100µF</text>
+      <text class="lbl" x="372" y="124" text-anchor="end">D3</text><text class="lbl" x="372" y="138" text-anchor="end">15V</text>
+      <text class="lbl" x="428" y="128">R1</text><text class="lbl" x="428" y="142">100k</text>
+      <text class="pwr" x="445" y="72" text-anchor="middle">V12P</text>
+      <text class="lbl" x="500" y="52" text-anchor="middle">Q1 IRF9Z34N</text>
+      <text class="pwr" x="565" y="72" text-anchor="middle">V12SW</text>
+      <text class="lbl" x="508" y="214">R2 10k</text>
+      <text class="lbl" x="508" y="338">Q2</text><text class="lbl" x="508" y="352">2N7000</text>
+      <text class="lbl" x="630" y="338" text-anchor="end">Q3</text><text class="lbl" x="630" y="352" text-anchor="end">2N3904</text>
+      <text class="lbl" x="690" y="318" text-anchor="middle">R5 10k</text>
+      <text class="lbl" x="738" y="365">R6 100k</text>
+      <text class="net" x="765" y="334">HOLD ← Qualia SCK</text>
+      <text class="big" x="675" y="85" text-anchor="middle">U1 Pololu D36V28F5</text>
+      <text class="lbl" x="675" y="102" text-anchor="middle">12V → 5V, 3.2A</text>
+      <text class="pin" x="606" y="76">VIN</text><text class="pin" x="744" y="76" text-anchor="end">VOUT</text><text class="pin" x="675" y="120" text-anchor="middle">GND</text>
+      <text class="net" x="785" y="84">+5V → Qualia</text>
+      <text class="lbl" x="540" y="170">V12SW also feeds: input optos, U4 78L10, battery sense</text>
+      <text class="net" x="115" y="254" text-anchor="end">J1-3 Ch (start)</text>
+      <text class="net" x="115" y="294" text-anchor="end">J1-4 G (tach)</text>
+      <text class="net" x="115" y="334" text-anchor="end">BTN1 (sheet F)</text>
+      <text class="lbl" x="160" y="240" text-anchor="middle">10k</text><text class="lbl" x="220" y="240" text-anchor="middle">1N4148</text>
+      <text class="lbl" x="160" y="280" text-anchor="middle">10k</text><text class="lbl" x="220" y="280" text-anchor="middle">1N4148</text>
+      <text class="lbl" x="160" y="320" text-anchor="middle">10k</text><text class="lbl" x="220" y="320" text-anchor="middle">1N4148</text>
+      <text class="net" x="452" y="322" text-anchor="end">WAKE</text>
+      <text class="lbl" x="310" y="422" text-anchor="middle">D5 12V</text>
+      <text class="lbl" x="370" y="422" text-anchor="middle">C2 4.7µF</text>
+      <text class="lbl" x="430" y="422" text-anchor="middle">R3 1M</text>
+      <text class="lbl" x="20" y="422">⏚ = J1-2 (B), one star point</text>
+    </svg>
+  </div>
+  <div class="notes">
+    <div>
+      <h3>How the latch works</h3>
+      <ul>
+        <li>With nothing pressed, R1 holds Q1's gate at source voltage, so Q1 is off. Off-state draw is leakage only (D2, C1, Q1), typically well under 20&nbsp;µA.</li>
+        <li>Pressing start puts 12&nbsp;V on Ch. That charges C2 through the wake row and turns Q2 on, which pulls Q1's gate down through R2. The 5&nbsp;V regulator then powers the Qualia.</li>
+        <li>C2 and R3 keep Q2 on for about 7&nbsp;s after you let go. The firmware sets <code>HOLD</code> high within about 1&nbsp;s, and Q3 keeps the latch on from then.</li>
+        <li>Tach pulses on G also feed WAKE, so the dash can't turn off while the engine runs, whatever the firmware does.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Why these parts</h3>
+      <ul>
+        <li>D1 blocks reverse polarity if the battery is hooked up backwards. D2 clamps voltage spikes on the 12&nbsp;V line. D3 protects Q1's gate. D5 caps the WAKE node at 12&nbsp;V.</li>
+        <li>Q3 is a bipolar transistor because a 2N7000 isn't guaranteed to switch on from a 3.3&nbsp;V pin. Q2 sees up to 12&nbsp;V, so a 2N7000 is fine there, and its gate draws no current, which lets C2 hold the charge.</li>
+        <li>Q1's gate sees about −11&nbsp;V normally and about −7&nbsp;V while cranking, comfortably above the 4&nbsp;V it needs to switch fully on. U1 keeps running down to about 6&nbsp;V, so it rides through cranking dips.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Tach and paddle-wheel inputs <span class="tag">Sheet B</span></h2>
+  <div class="sheet">
+    <svg class="sch" viewBox="0 0 900 400" role="img" aria-label="Tachometer and paddle wheel pulse inputs through PC817 optocouplers and 74HC14 Schmitt inverters">
+      <path class="w" d="M140 80H160M200 80H260M230 120H260M230 120V130M340 80H460M370 70V80M340 120V130M400 80V90M400 130V140M520 80H560
+        M80 200H120M100 200V210M100 250V260M155 225V235M190 200H320M210 200V210M210 250V260M280 200V220M280 260V300M140 300H300M340 300H390M370 340H390M370 340V350M470 300H580M500 290V300M470 340V350M530 300V310M530 350V360M640 300H680"/>
+      <use href="#R" transform="translate(160,80)"/>
+      <use href="#D" transform="translate(230,120) rotate(-90)"/>
+      <use href="#opto" transform="translate(260,100)"/>
+      <use href="#R" transform="translate(370,30) rotate(90)"/>
+      <use href="#C" transform="translate(400,90) rotate(90)"/>
+      <use href="#inv" transform="translate(460,80)"/>
+      <use href="#gnd" transform="translate(230,130)"/><use href="#gnd" transform="translate(340,130)"/><use href="#gnd" transform="translate(400,140)"/>
+      <use href="#C" transform="translate(100,210) rotate(90)"/>
+      <use href="#C" transform="translate(210,210) rotate(90)"/>
+      <use href="#R" transform="translate(280,220) rotate(90)"/>
+      <use href="#R" transform="translate(300,300)"/>
+      <use href="#D" transform="translate(370,340) rotate(-90)"/>
+      <use href="#opto" transform="translate(390,320)"/>
+      <use href="#R" transform="translate(500,250) rotate(90)"/>
+      <use href="#C" transform="translate(530,310) rotate(90)"/>
+      <use href="#inv" transform="translate(580,300)"/>
+      <use href="#gnd" transform="translate(100,260)"/><use href="#gnd" transform="translate(155,235)"/><use href="#gnd" transform="translate(210,260)"/>
+      <use href="#gnd" transform="translate(370,350)"/><use href="#gnd" transform="translate(470,350)"/><use href="#gnd" transform="translate(530,360)"/>
+      <rect class="box" x="120" y="182" width="70" height="43" rx="2"/>
+      <g>
+        <circle class="dot" cx="230" cy="80" r="3"/><circle class="dot" cx="370" cy="80" r="3"/><circle class="dot" cx="400" cy="80" r="3"/>
+        <circle class="dot" cx="100" cy="200" r="3"/><circle class="dot" cx="210" cy="200" r="3"/><circle class="dot" cx="280" cy="200" r="3"/><circle class="dot" cx="280" cy="300" r="3"/>
+        <circle class="dot" cx="370" cy="300" r="3"/><circle class="dot" cx="500" cy="300" r="3"/><circle class="dot" cx="530" cy="300" r="3"/>
+      </g>
+      <text class="net" x="135" y="84" text-anchor="end">J1-4 G (tach)</text>
+      <text class="lbl" x="135" y="98" text-anchor="end">(also → WAKE)</text>
+      <text class="lbl" x="180" y="66" text-anchor="middle">R7 2.2k ½W</text>
+      <text class="lbl" x="222" y="104" text-anchor="end">D6</text>
+      <text class="lbl" x="300" y="58" text-anchor="middle">U2 PC817</text>
+      <text class="pwr" x="370" y="24" text-anchor="middle">3V3</text>
+      <text class="lbl" x="378" y="54">R8 4.7k</text>
+      <text class="lbl" x="408" y="122">C3 1nF</text>
+      <text class="lbl" x="490" y="58" text-anchor="middle">U5a 74HC14</text>
+      <text class="net" x="565" y="84">→ Qualia A0 (TACH)</text>
+      <text class="pwr" x="75" y="204" text-anchor="end">V12SW</text>
+      <text class="lbl" x="92" y="236" text-anchor="end">C4 0.33µF</text>
+      <text class="big" x="155" y="207" text-anchor="middle">U4 78L10</text>
+      <text class="pin" x="124" y="196">IN</text><text class="pin" x="186" y="196" text-anchor="end">OUT</text>
+      <text class="lbl" x="218" y="236">C5 0.1µF</text>
+      <text class="lbl" x="288" y="244">R9 2.2k</text>
+      <text class="net" x="325" y="204">→ J1-8 sensor +10V (R/W)</text>
+      <text class="net" x="135" y="304" text-anchor="end">J1-9 speed (Y)</text>
+      <text class="lbl" x="320" y="288" text-anchor="middle">R10 1k</text>
+      <text class="lbl" x="362" y="324" text-anchor="end">D7</text>
+      <text class="lbl" x="430" y="278" text-anchor="middle">U3 PC817</text>
+      <text class="pwr" x="500" y="244" text-anchor="middle">3V3</text>
+      <text class="lbl" x="508" y="274">R11 4.7k</text>
+      <text class="lbl" x="538" y="342">C6 1nF</text>
+      <text class="lbl" x="610" y="280" text-anchor="middle">U5b</text>
+      <text class="net" x="685" y="304">→ Qualia A1 (PADDLE)</text>
+      <text class="lbl" x="20" y="390">D6, D7 = 1N4148. The sensor's black (B) wire returns through J1-2.</text>
+    </svg>
+  </div>
+  <div class="notes">
+    <div>
+      <h3>Tach (G from CDI)</h3>
+      <ul>
+        <li>R7 sets the LED current: about 5&nbsp;mA at 12&nbsp;V, and still enough at 5&nbsp;V. At 40&nbsp;V it dissipates 0.7&nbsp;W, which is why it's a ½&nbsp;W part. D6 protects the LED if G turns out to be AC.</li>
+        <li>The ESP32's hardware pulse counter reads it. We set pulses per revolution in firmware by matching the 1,350&nbsp;rpm idle spec from the manual.</li>
+        <li>If the reading is erratic, raise R7 to 4.7k. If it misses pulses at idle, lower it to 1k.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Paddle wheel</h3>
+      <ul>
+        <li>U4 supplies 10&nbsp;V, like the stock meter's 10.5&nbsp;V output. R9 is a pull-up, so the input works whether the sensor drives its output high or just switches it to ground.</li>
+        <li>Two pulses per paddle turn. The speed factor gets learned from GPS during straight, steady runs.</li>
+        <li><b>U5 (74HC14):</b> pin 14 to 3V3, pin 7 to GND, 100&nbsp;nF between them. Tie unused inputs 5, 9, 11 and 13 to GND. The inverter makes every pulse a clean, sharp edge.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Warning and switch inputs <span class="tag">Sheet C</span></h2>
+  <div class="sheet">
+    <svg class="sch" viewBox="0 0 760 330" role="img" aria-label="Two optocoupler input templates: active-low CDI warning lines and active-high 12 volt switch lines">
+      <path class="w" d="M120 80H140M180 80H260M230 120H260M230 120H140M340 80H440M380 70V80M340 120V130
+        M120 240H140M180 240H260M230 280H260M230 280V290M340 240H440M380 230V240M340 280V290"/>
+      <use href="#R" transform="translate(140,80)"/>
+      <use href="#D" transform="translate(230,120) rotate(-90)"/>
+      <use href="#opto" transform="translate(260,100)"/>
+      <use href="#R" transform="translate(380,30) rotate(90)"/>
+      <use href="#gnd" transform="translate(340,130)"/>
+      <use href="#R" transform="translate(140,240)"/>
+      <use href="#D" transform="translate(230,280) rotate(-90)"/>
+      <use href="#opto" transform="translate(260,260)"/>
+      <use href="#R" transform="translate(380,190) rotate(90)"/>
+      <use href="#gnd" transform="translate(230,290)"/><use href="#gnd" transform="translate(340,290)"/>
+      <g>
+        <circle class="dot" cx="230" cy="80" r="3"/><circle class="dot" cx="230" cy="120" r="3"/><circle class="dot" cx="380" cy="80" r="3"/>
+        <circle class="dot" cx="230" cy="240" r="3"/><circle class="dot" cx="380" cy="240" r="3"/>
+      </g>
+      <text class="big" x="20" y="34">Type L · CDI warning lines (×3)</text>
+      <text class="pwr" x="115" y="84" text-anchor="end">V12SW</text>
+      <text class="lbl" x="160" y="68" text-anchor="middle">4.7k</text>
+      <text class="net" x="135" y="124" text-anchor="end">Gy line</text>
+      <text class="lbl" x="135" y="138" text-anchor="end">(J1-5, 6, 7)</text>
+      <text class="lbl" x="300" y="58" text-anchor="middle">PC817</text>
+      <text class="pwr" x="380" y="24" text-anchor="middle">3V3</text>
+      <text class="lbl" x="388" y="54">10k</text>
+      <text class="net" x="445" y="84">→ MCP23008 GP0 / GP1 / GP2</text>
+      <text class="lbl" x="20" y="170">CDI pulls Gy low → LED on → GPx reads LOW = warning.</text>
+      <text class="big" x="20" y="200">Type H · 12 V switch lines (×2)</text>
+      <text class="net" x="115" y="244" text-anchor="end">Ch / BTN1</text>
+      <text class="lbl" x="160" y="228" text-anchor="middle">4.7k</text>
+      <text class="lbl" x="300" y="218" text-anchor="middle">PC817</text>
+      <text class="pwr" x="380" y="184" text-anchor="middle">3V3</text>
+      <text class="lbl" x="388" y="214">10k</text>
+      <text class="net" x="445" y="244">→ MCP23008 GP3 (Ch) / GP4 (BTN1)</text>
+      <text class="lbl" x="20" y="322">12 V present → LED on → GPx reads LOW = pressed. Diodes are 1N4148.</text>
+    </svg>
+  </div>
+  <div class="notes">
+    <div>
+      <h3>Why optocouplers</h3>
+      <ul>
+        <li>The CDI's warning outputs were built to pull a line inside the old meter to ground. The Type L input supplies that current from V12SW through the opto LED, so we never connect the ESP32 to the CDI directly.</li>
+        <li>If one of these lines turns out to drive high rather than float, nothing is harmed: the LED just stays off.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Firmware rule</h3>
+      <ul>
+        <li>Only treat the Gy lines as warnings while tach pulses are present. With the engine stopped, the CDI is unpowered and may let the lines sit low, which would look like warnings during the after-ride screen.</li>
+        <li>Overheat 2 (Gy/R) gets a steady tone and a full-screen alert. The others get the intermittent pattern, like the stock meter.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Fuel, oil, battery and water temperature <span class="tag">Sheet D</span></h2>
+  <div class="sheet">
+    <svg class="sch" viewBox="0 0 900 440" role="img" aria-label="Four analog channels into an ADS1115: fuel sender, oil sensor, battery divider, water temperature thermistor">
+      <path class="w" d="M180 120H330M200 110V120M370 120H600M420 120V130M420 170V175
+        M180 200H330M200 190V200M370 200H600M420 200V210M420 250V255
+        M200 270V280M200 280H330M260 280V290M260 330V340M370 280H600M420 280V290M420 330V335
+        M180 360H330M200 350V360M370 360H600M420 360V370M420 410V415"/>
+      <use href="#R" transform="translate(200,70) rotate(90)"/><use href="#R" transform="translate(330,120)"/><use href="#C" transform="translate(420,130) rotate(90)"/><use href="#gnd" transform="translate(420,175)"/>
+      <use href="#R" transform="translate(200,150) rotate(90)"/><use href="#R" transform="translate(330,200)"/><use href="#C" transform="translate(420,210) rotate(90)"/><use href="#gnd" transform="translate(420,255)"/>
+      <use href="#R" transform="translate(200,230) rotate(90)"/><use href="#R" transform="translate(260,290) rotate(90)"/><use href="#gnd" transform="translate(260,340)"/><use href="#R" transform="translate(330,280)"/><use href="#C" transform="translate(420,290) rotate(90)"/><use href="#gnd" transform="translate(420,335)"/>
+      <use href="#R" transform="translate(200,310) rotate(90)"/><use href="#R" transform="translate(330,360)"/><use href="#C" transform="translate(420,370) rotate(90)"/><use href="#gnd" transform="translate(420,415)"/>
+      <rect class="box" x="600" y="50" width="130" height="350" rx="2"/>
+      <g>
+        <circle class="dot" cx="200" cy="120" r="3"/><circle class="dot" cx="420" cy="120" r="3"/>
+        <circle class="dot" cx="200" cy="200" r="3"/><circle class="dot" cx="420" cy="200" r="3"/>
+        <circle class="dot" cx="260" cy="280" r="3"/><circle class="dot" cx="420" cy="280" r="3"/>
+        <circle class="dot" cx="200" cy="360" r="3"/><circle class="dot" cx="420" cy="360" r="3"/>
+      </g>
+      <text class="big" x="665" y="74" text-anchor="middle">U6 ADS1115</text>
+      <text class="lbl" x="665" y="90" text-anchor="middle">Adafruit #1085</text>
+      <text class="pin" x="608" y="124">A0</text><text class="pin" x="608" y="204">A1</text><text class="pin" x="608" y="284">A2</text><text class="pin" x="608" y="364">A3</text>
+      <text class="lbl" x="740" y="140">VDD → 3V3</text>
+      <text class="lbl" x="740" y="180">GND → GND</text>
+      <text class="lbl" x="740" y="220">ADDR → GND (0x48)</text>
+      <text class="lbl" x="740" y="260">SCL / SDA → I2C</text>
+      <text class="pwr" x="200" y="64" text-anchor="middle">3V3</text><text class="lbl" x="208" y="96">1k 1%</text>
+      <text class="net" x="175" y="124" text-anchor="end">J1-10 fuel (W/L)</text>
+      <text class="pwr" x="200" y="144" text-anchor="middle">3V3</text><text class="lbl" x="208" y="176">1k 1%</text>
+      <text class="net" x="175" y="204" text-anchor="end">J1-11 oil (L)</text>
+      <text class="pwr" x="200" y="224" text-anchor="middle">V12SW</text><text class="lbl" x="208" y="256">47k 1%</text>
+      <text class="lbl" x="268" y="316">10k 1%</text>
+      <text class="lbl" x="175" y="284" text-anchor="end">battery ÷ 5.7</text>
+      <text class="pwr" x="200" y="304" text-anchor="middle">3V3</text><text class="lbl" x="208" y="338">10k 1%</text>
+      <text class="net" x="175" y="364" text-anchor="end">J3 water NTC 10k</text>
+      <text class="lbl" x="350" y="108" text-anchor="middle">1k</text><text class="lbl" x="350" y="188" text-anchor="middle">1k</text><text class="lbl" x="350" y="268" text-anchor="middle">1k</text><text class="lbl" x="350" y="348" text-anchor="middle">1k</text>
+      <text class="lbl" x="428" y="156">100n</text><text class="lbl" x="428" y="236">100n</text><text class="lbl" x="428" y="316">100n</text><text class="lbl" x="428" y="396">100n</text>
+    </svg>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Channel</th><th>Source</th><th>Expected reading</th><th>Firmware handling</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">A0</td><td>Fuel sender, 0–800&nbsp;Ω</td><td class="mono">0 – 1.47 V</td><td>Calibrate empty and full, then smooth heavily so the gauge doesn't jump with waves</td></tr>
+      <tr><td class="mono">A1</td><td>Oil sensor, 300 / 100 / 0&nbsp;Ω</td><td class="mono">0.76 / 0.30 / ~0 V</td><td>Decode into three levels. The low level raises the oil warning</td></tr>
+      <tr><td class="mono">A2</td><td>Battery through 47k / 10k</td><td class="mono">12.6 V → 2.21 V</td><td>Show volts. Turn off early if the battery is low with the engine stopped</td></tr>
+      <tr><td class="mono">A3</td><td>10k NTC (B 3950) on the cooling outlet</td><td class="mono">25 °C 1.65 V · 80 °C ~0.37 V</td><td>Convert with the Steinhart–Hart equation and show °F</td></tr>
+    </tbody>
+  </table></div>
+  <p>The fuel and oil senders return through J1-2, so their readings are relative to the same ground as the ADC. The 1k series resistors and 100&nbsp;nF capacitors filter electrical noise and protect the ADC inputs. Use the ±4.096&nbsp;V range.</p>
+</section>
+
+<section>
+  <h2>Buzzer and buttons <span class="tag">Sheet E</span></h2>
+  <div class="sheet">
+    <svg class="sch" viewBox="0 0 900 310" role="img" aria-label="Buzzer low-side driver and the two sealed buttons">
+      <path class="w" d="M240 100H330M330 100V130M300 50V60M240 160H240M280 160H300M290 160V170M290 210V220M330 190V200
+        M560 50V60M560 100V130M560 110H640M560 170V180M720 210V230M680 230H780M720 230V240M680 230V240M720 280V285M680 280V285"/>
+      <use href="#D" transform="translate(300,100) rotate(-90)"/>
+      <use href="#npn" transform="translate(300,160)"/>
+      <use href="#R" transform="translate(240,160)"/>
+      <use href="#R" transform="translate(290,170) rotate(90)"/>
+      <use href="#gnd" transform="translate(290,220)"/><use href="#gnd" transform="translate(330,200)"/>
+      <use href="#sw" transform="translate(560,60) rotate(90)"/>
+      <use href="#R" transform="translate(560,130) rotate(90)"/>
+      <use href="#gnd" transform="translate(560,180)"/>
+      <use href="#R" transform="translate(720,170) rotate(90)"/>
+      <use href="#sw" transform="translate(720,240) rotate(90)"/>
+      <use href="#C" transform="translate(680,240) rotate(90)"/>
+      <use href="#gnd" transform="translate(720,285)"/><use href="#gnd" transform="translate(680,285)"/>
+      <g>
+        <circle class="dot" cx="300" cy="100" r="3"/><circle class="dot" cx="290" cy="160" r="3"/>
+        <circle class="dot" cx="560" cy="110" r="3"/><circle class="dot" cx="720" cy="230" r="3"/>
+      </g>
+      <text class="big" x="20" y="30">Buzzer driver</text>
+      <text class="net" x="235" y="104" text-anchor="end">J1-12 buzzer − (L/B)</text>
+      <text class="pwr" x="300" y="44" text-anchor="middle">V12P</text>
+      <text class="lbl" x="308" y="84">D8 1N4148</text>
+      <text class="net" x="235" y="164" text-anchor="end">Qualia MOSI (BUZZER)</text>
+      <text class="lbl" x="260" y="148" text-anchor="middle">1k</text>
+      <text class="lbl" x="282" y="196" text-anchor="end">100k</text>
+      <text class="lbl" x="340" y="164">Q4 PN2222A</text>
+      <text class="lbl" x="20" y="262">The stock buzzer's + (L/R) joins J1-1 in the adapter harness.</text>
+      <text class="lbl" x="20" y="278">Q4 switches its − lead. D8 absorbs the voltage spike if the buzzer has a coil.</text>
+      <text class="big" x="500" y="30">Buttons (J2)</text>
+      <text class="pwr" x="560" y="44" text-anchor="middle">V12P</text>
+      <text class="lbl" x="548" y="84" text-anchor="end">BTN1</text>
+      <text class="lbl" x="548" y="98" text-anchor="end">mode / wake</text>
+      <text class="lbl" x="568" y="155">10k</text>
+      <text class="net" x="645" y="114">BTN1 → WAKE (sheet A)</text>
+      <text class="net" x="645" y="128">and Type H opto → GP4 (C)</text>
+      <text class="pwr" x="720" y="164" text-anchor="middle">3V3</text>
+      <text class="lbl" x="728" y="194">10k</text>
+      <text class="lbl" x="728" y="264">BTN2 reset / trip</text>
+      <text class="lbl" x="672" y="264" text-anchor="end">100n</text>
+      <text class="net" x="785" y="234">→ MCP GP5</text>
+    </svg>
+  </div>
+  <p>BTN1 switches 12&nbsp;V, so it can wake the dash with the engine off to check fuel, hours or the last ride. BTN2 is a plain 3.3&nbsp;V button. Use sealed IP67 momentary buttons, 16&nbsp;mm stainless or similar.</p>
+</section>
+
+<section>
+  <h2>Qualia, I2C bus and chip pinouts <span class="tag">Sheet F</span></h2>
+  <div class="notes">
+    <div>
+      <h3>Qualia ESP32-S3 pins</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Pin</th><th>Use</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">A0</td><td>TACH in</td><td>Hardware pulse counter. Reachable on the A0 JST port</td></tr>
+          <tr><td class="mono">A1</td><td>PADDLE in</td><td>Hardware pulse counter. Leave the backlight-PWM jumper open</td></tr>
+          <tr><td class="mono">SCK</td><td>HOLD out</td><td>High keeps the power latch on</td></tr>
+          <tr><td class="mono">MOSI</td><td>BUZZER out</td><td>High sounds the buzzer</td></tr>
+          <tr><td class="mono">MISO, CS, TX</td><td>spare</td><td>MISO can take the MCP23008 INT line later</td></tr>
+          <tr><td class="mono">STEMMA QT</td><td>I2C bus</td><td>Also the 3V3 supply for the perfboard logic</td></tr>
+          <tr><td class="mono">5V / GND</td><td>from U1</td><td>Via a power-only USB-C pigtail. We'll check for a solder pad when the board arrives</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div>
+      <h3>I2C chain and addresses</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Device</th><th>Addr</th><th>Connection</th></tr></thead>
+        <tbody>
+          <tr><td>PCA9554A (on the Qualia)</td><td class="mono">0x3F</td><td>Built in, drives the display</td></tr>
+          <tr><td>u-blox NEO-M9N GPS</td><td class="mono">0x42</td><td>Qwiic cable</td></tr>
+          <tr><td>LSM6DSOX IMU</td><td class="mono">0x6A</td><td>STEMMA QT cable</td></tr>
+          <tr><td>MCP23008 (U7)</td><td class="mono">0x20</td><td>On the perfboard, via a JST-SH pigtail</td></tr>
+          <tr><td>ADS1115 (U6)</td><td class="mono">0x48</td><td>On the perfboard</td></tr>
+        </tbody>
+      </table></div>
+      <p>The Qualia already has I2C pull-up resistors, so don't add more. Mount the IMU flat and screwed down, with its axes lined up to the ski. The firmware can correct for a tilted mount.</p>
+    </div>
+  </div>
+  <div class="notes">
+    <div>
+      <h3>U7 MCP23008 (DIP-18)</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Pin</th><th>Function</th><th>Connects to</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">1 / 2</td><td>SCL / SDA</td><td>I2C bus</td></tr>
+          <tr><td class="mono">3 4 5</td><td>A2 A1 A0</td><td>GND (address 0x20)</td></tr>
+          <tr><td class="mono">6</td><td>RESET</td><td>3V3 through 10k</td></tr>
+          <tr><td class="mono">8</td><td>INT</td><td>spare (optional to MISO)</td></tr>
+          <tr><td class="mono">9 / 18</td><td>VSS / VDD</td><td>GND / 3V3, 100&nbsp;nF across</td></tr>
+          <tr><td class="mono">10–12</td><td>GP0–GP2</td><td>OH1 (Gy/B), OH2 (Gy/R), EXH (Gy/Y)</td></tr>
+          <tr><td class="mono">13</td><td>GP3</td><td>START (Ch)</td></tr>
+          <tr><td class="mono">14 / 15</td><td>GP4 / GP5</td><td>BTN1 / BTN2</td></tr>
+          <tr><td class="mono">16 / 17</td><td>GP6 / GP7</td><td>spare, internal pull-ups on</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div>
+      <h3>Other pinouts to double-check while soldering</h3>
+      <ul>
+        <li><b>PC817:</b> 1 anode, 2 cathode, 3 emitter, 4 collector. Pin 1 is next to the dot.</li>
+        <li><b>74HC14:</b> 1A in → 1Y out on pins 1→2, 2A→2Y on 3→4. Pin 7 GND, pin 14 3V3.</li>
+        <li><b>78L10 (TO-92, flat side facing you):</b> 1 OUT, 2 GND, 3 IN.</li>
+        <li><b>2N7000:</b> S, G, D. <b>2N3904 / PN2222A:</b> E, B, C (flat side facing you; check the datasheet, since some makers differ).</li>
+        <li><b>IRF9Z34N (TO-220, from the front):</b> G, D, S. The metal tab is the drain, so insulate it if it touches anything.</li>
+        <li><b>Pololu D36V28F5:</b> VIN, GND, VOUT. Leave EN unconnected (it's pulled on internally).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Parts list <span class="tag">interface board</span></h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Qty</th><th>Part</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">1</td><td>Pololu D36V28F5 5&nbsp;V 3.2&nbsp;A step-down regulator</td><td>U1</td></tr>
+      <tr><td class="mono">1</td><td>Adafruit ADS1115 breakout (#1085)</td><td>U6</td></tr>
+      <tr><td class="mono">1</td><td>MCP23008-E/P (DIP-18) + socket</td><td>U7</td></tr>
+      <tr><td class="mono">1</td><td>74HC14 (DIP-14) + socket</td><td>U5</td></tr>
+      <tr><td class="mono">7</td><td>PC817 optocoupler (DIP-4) + sockets</td><td>U2, U3, 3× Type L, 2× Type H</td></tr>
+      <tr><td class="mono">1</td><td>78L10 regulator (TO-92)</td><td>U4</td></tr>
+      <tr><td class="mono">1</td><td>IRF9Z34N P-MOSFET (TO-220)</td><td>Q1</td></tr>
+      <tr><td class="mono">1 / 1 / 1</td><td>2N7000 · 2N3904 · PN2222A</td><td>Q2 · Q3 · Q4</td></tr>
+      <tr><td class="mono">1 / 1</td><td>1N5822 Schottky · P6KE20A TVS</td><td>D1 · D2</td></tr>
+      <tr><td class="mono">1 / 1</td><td>1N4744A 15&nbsp;V zener · 1N4742A 12&nbsp;V zener</td><td>D3 · D5</td></tr>
+      <tr><td class="mono">11</td><td>1N4148 (buy a 25-pack)</td><td>wake ×3, D6, D7, inputs ×5, D8</td></tr>
+      <tr><td class="mono">15</td><td>10k ¼&nbsp;W (2 of them 1%)</td><td>R2, wake ×3, R5, pull-ups ×5, buttons ×2, MCP reset, NTC, battery divider</td></tr>
+      <tr><td class="mono">8</td><td>1k ¼&nbsp;W (2 of them 1%)</td><td>R10, fuel and oil pull-ups, ADC series ×4, Q4 base</td></tr>
+      <tr><td class="mono">7</td><td>4.7k ¼&nbsp;W</td><td>R8, R11, input series ×5</td></tr>
+      <tr><td class="mono">1 / 1</td><td>2.2k ¼&nbsp;W · 2.2k ½&nbsp;W</td><td>R9 · R7</td></tr>
+      <tr><td class="mono">3 / 1 / 1</td><td>100k · 47k 1% · 1M</td><td>R1, R6, Q4 pull-down · battery divider · R3</td></tr>
+      <tr><td class="mono">1 / 1</td><td>100&nbsp;µF 35&nbsp;V · 4.7&nbsp;µF 25&nbsp;V electrolytic</td><td>C1 · C2</td></tr>
+      <tr><td class="mono">8 / 2 / 1</td><td>100&nbsp;nF · 1&nbsp;nF · 0.33&nbsp;µF ceramic</td><td>C5, ADC ×4, U5, U7, BTN2 · C3, C6 · C4</td></tr>
+      <tr><td class="mono">1</td><td>Inline blade fuse holder + 2&nbsp;A fuse</td><td>F1</td></tr>
+      <tr><td class="mono">1 set</td><td>Deutsch DT 12-pin plug and receptacle, plus DT 2-pin ×2</td><td>J1, J2, J3</td></tr>
+      <tr><td class="mono">1</td><td>10k B3950 NTC probe, sealed</td><td>water temperature</td></tr>
+      <tr><td class="mono">2</td><td>16&nbsp;mm IP67 momentary buttons</td><td>BTN1, BTN2</td></tr>
+      <tr><td class="mono">—</td><td>Perfboard about 70 × 90&nbsp;mm, JST-SH/STEMMA QT cables and one pigtail, power-only USB-C plug pigtail</td><td></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>Build and bring-up order</h2>
+  <ol>
+    <li><b>Sheet A only.</b> Power it from the ski battery or a 12&nbsp;V supply, and check the off-state current on the µA range (expect under 20&nbsp;µA). Briefly touch the Ch input to 12&nbsp;V: U1 should output 5&nbsp;V for about 7&nbsp;s, then turn off.</li>
+    <li><b>Add the Qualia</b> with a test sketch that sets <code>HOLD</code> high. It should stay on until the sketch drops HOLD.</li>
+    <li><b>Add sheets B to E one at a time.</b> Test each input with the ski simulator (sheet G), following the bench test plan below.</li>
+    <li><b>On the ski</b>, plug in the adapter harness, and check idle rpm, the paddle reading and the fuel reading.</li>
+    <li><b>Only after everything works</b>, conformal-coat the board, keeping coating out of the IC sockets and connectors.</li>
+  </ol>
+  <p>Layout tip: put the 12&nbsp;V parts on one half of the perfboard and the 3.3&nbsp;V parts on the other, with the row of PC817s straddling the gap. Wire all grounds to one point next to J1-2.</p>
+</section>
+
+<section>
+  <h2>Ski simulator <span class="tag">Sheet G · bench only</span></h2>
+  <p>A spare ESP32 and a ULN2003A plug into J1 in place of the ski. The ULN2003A's outputs pull lines to ground the same way the CDI and paddle sensor do. A relay presses "start", a pot stands in for the fuel sender, and a 3-position switch stands in for the oil sensor. The firmware is <code>firmware/ski_simulator/ski_simulator.ino</code>. It compiles for "ESP32 Dev Module" on Arduino-ESP32 core 3.3.8.</p>
+  <div class="sheet">
+    <svg class="sch" viewBox="0 0 960 530" role="img" aria-label="Ski simulator: ESP32 driving a ULN2003A whose outputs imitate the CDI, paddle sensor and start button on J1">
+      <path class="w" d="M190 100H300M190 140H300M190 180H300M190 220H300M190 260H300M190 300H300M115 330V345M390 70V40M360 340V350
+        M420 100H760M420 140H760M420 180H760M420 220H760M420 260H760M420 300H460V405M460 435V450M500 90V100M500 50V36
+        M535 420H560M600 420H760M545 420V470H560M600 470H615V420
+        M120 380H150M190 380H210V390M120 450H140M182 426H190M182 450H190M182 474H250M230 426H250M230 450H250M250 426V490
+        M705 470H731M759 470H780"/>
+      <rect class="box" x="40" y="60" width="150" height="270" rx="2"/>
+      <rect class="box" x="300" y="70" width="120" height="270" rx="2"/>
+      <rect class="box" x="450" y="405" width="20" height="30"/>
+      <use href="#R" transform="translate(500,50) rotate(90)"/>
+      <use href="#sw" transform="translate(560,420)"/>
+      <use href="#sw" transform="translate(560,470)"/>
+      <use href="#R" transform="translate(150,380)"/>
+      <use href="#R" transform="translate(190,426)"/>
+      <use href="#R" transform="translate(190,450)"/>
+      <use href="#gnd" transform="translate(115,345)"/><use href="#gnd" transform="translate(360,350)"/>
+      <use href="#gnd" transform="translate(210,390)"/><use href="#gnd" transform="translate(250,490)"/>
+      <path d="M158 392L182 368"/><path class="fi" d="M184 366L176 369L181 374Z"/>
+      <circle class="body" cx="145" cy="450" r="2.5"/><circle class="body" cx="180" cy="426" r="2.5"/><circle class="body" cx="180" cy="450" r="2.5"/><circle class="body" cx="180" cy="474" r="2.5"/>
+      <path d="M147 449L177 429"/>
+      <circle class="body" cx="745" cy="470" r="14"/>
+      <g>
+        <circle class="dot" cx="500" cy="100" r="3"/><circle class="dot" cx="545" cy="420" r="3"/><circle class="dot" cx="615" cy="420" r="3"/>
+        <circle class="dot" cx="250" cy="450" r="3"/><circle class="dot" cx="250" cy="474" r="3"/>
+      </g>
+      <text class="big" x="115" y="50" text-anchor="middle">ESP32 DevKitC</text>
+      <text class="lbl" x="115" y="80" text-anchor="middle">USB → laptop</text>
+      <text class="pin" x="184" y="104" text-anchor="end">GPIO25 TACH</text>
+      <text class="pin" x="184" y="144" text-anchor="end">GPIO26 SPD</text>
+      <text class="pin" x="184" y="184" text-anchor="end">GPIO27 OH1</text>
+      <text class="pin" x="184" y="224" text-anchor="end">GPIO32 OH2</text>
+      <text class="pin" x="184" y="264" text-anchor="end">GPIO33 EXH</text>
+      <text class="pin" x="184" y="304" text-anchor="end">GPIO13 START</text>
+      <text class="pin" x="115" y="324" text-anchor="middle">GND</text>
+      <text class="pin" x="306" y="104">1B</text><text class="pin" x="306" y="144">2B</text><text class="pin" x="306" y="184">3B</text>
+      <text class="pin" x="306" y="224">4B</text><text class="pin" x="306" y="264">5B</text><text class="pin" x="306" y="304">6B</text>
+      <text class="pin" x="414" y="104" text-anchor="end">1C</text><text class="pin" x="414" y="144" text-anchor="end">2C</text><text class="pin" x="414" y="184" text-anchor="end">3C</text>
+      <text class="pin" x="414" y="224" text-anchor="end">4C</text><text class="pin" x="414" y="264" text-anchor="end">5C</text><text class="pin" x="414" y="304" text-anchor="end">6C</text>
+      <text class="pin" x="294" y="96" text-anchor="end">1</text><text class="pin" x="294" y="136" text-anchor="end">2</text><text class="pin" x="294" y="176" text-anchor="end">3</text>
+      <text class="pin" x="294" y="216" text-anchor="end">4</text><text class="pin" x="294" y="256" text-anchor="end">5</text><text class="pin" x="294" y="296" text-anchor="end">6</text>
+      <text class="pin" x="426" y="96">16</text><text class="pin" x="426" y="136">15</text><text class="pin" x="426" y="176">14</text>
+      <text class="pin" x="426" y="216">13</text><text class="pin" x="426" y="256">12</text><text class="pin" x="426" y="296">11</text>
+      <text class="big" x="360" y="196" text-anchor="middle">U1</text>
+      <text class="lbl" x="360" y="212" text-anchor="middle">ULN2003A</text>
+      <text class="pin" x="390" y="84" text-anchor="middle">9 COM</text>
+      <text class="pin" x="360" y="334" text-anchor="middle">8 GND</text>
+      <text class="pwr" x="396" y="44">+12V</text>
+      <text class="pwr" x="506" y="32">JP1: +12V or DevKit 5V</text>
+      <text class="lbl" x="508" y="74">R1 1k</text>
+      <text class="net" x="765" y="104">J1-4 TACH (G)</text>
+      <text class="net" x="765" y="144">J1-9 SPD (Y)</text>
+      <text class="lbl" x="765" y="158">pull-up comes from the dash</text>
+      <text class="net" x="765" y="184">J1-5 OH1 (Gy/B)</text>
+      <text class="net" x="765" y="224">J1-6 OH2 (Gy/R)</text>
+      <text class="net" x="765" y="264">J1-7 EXH (Gy/Y)</text>
+      <text class="lbl" x="444" y="424" text-anchor="end">K1 coil</text>
+      <text class="pwr" x="460" y="466" text-anchor="middle">+12V</text>
+      <text class="pwr" x="530" y="424" text-anchor="end">+12V</text>
+      <text class="lbl" x="580" y="404" text-anchor="middle">K1 contact (NO)</text>
+      <text class="lbl" x="580" y="494" text-anchor="middle">SW1 manual start</text>
+      <text class="net" x="765" y="424">J1-3 Ch (start)</text>
+      <text class="net" x="115" y="384" text-anchor="end">J1-10 FUEL</text>
+      <text class="lbl" x="222" y="384">VR1 1k pot</text>
+      <text class="net" x="115" y="454" text-anchor="end">J1-11 OIL</text>
+      <text class="lbl" x="262" y="430">300 Ω (full)</text>
+      <text class="lbl" x="262" y="454">100 Ω</text>
+      <text class="lbl" x="262" y="478">0 Ω (low)</text>
+      <text class="lbl" x="150" y="500" text-anchor="middle">SW2 oil level</text>
+      <text class="pwr" x="700" y="474" text-anchor="end">+12V</text>
+      <text class="big" x="745" y="474" text-anchor="middle">BZ</text>
+      <text class="net" x="785" y="474">J1-12 BUZ−</text>
+      <text class="lbl" x="785" y="492">BZ1 piezo (+ LED, 2.2k)</text>
+      <text class="lbl" x="40" y="522">Bench supply + → J1-1, − → J1-2. Tie supply −, ESP32 GND and ULN pin 8 together. The NTC probe and buttons plug into J3 / J2 directly.</text>
+    </svg>
+  </div>
+  <div class="notes">
+    <div>
+      <h3>What each output imitates</h3>
+      <ul>
+        <li><b>TACH:</b> a square wave through R1 to 12&nbsp;V. Move JP1 to the DevKit's 5&nbsp;V to check that the dash still counts a weak signal.</li>
+        <li><b>SPD:</b> the output pulls J1-9 to ground, and the dash's own R9 pulls it up. That's how an open-collector paddle sensor behaves, and it also tests U4's 10&nbsp;V supply.</li>
+        <li><b>OH1, OH2, EXH:</b> pulled to ground when active, the same as the CDI.</li>
+        <li><b>Start:</b> K1 puts 12&nbsp;V on Ch for a scripted press. The relay coil's spike is absorbed by the ULN2003A's built-in diode, through COM. SW1 is the manual start button.</li>
+        <li><b>BZ1:</b> plays the role of the stock buzzer, with + on 12&nbsp;V like the adapter harness.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Driving it</h3>
+      <ul>
+        <li><b>Phone or laptop:</b> join Wi-Fi <code>GP1200R-SIM</code> (password <code>jetski123</code>) and open <code>192.168.4.1</code>. You get rpm and mph sliders, warning toggles, a start button and the scenarios.</li>
+        <li><b>Serial monitor (115200 baud):</b> commands like <code>rpm 3000</code>, <code>mph 40</code>, <code>oh2 1</code>, <code>start</code>, <code>run ride</code>, <code>off</code>, <code>help</code>.</li>
+        <li><b>Scenarios:</b>
+          <ul>
+            <li><code>ride</code>: start, idle, 52&nbsp;mph cruise, lanyard off</li>
+            <li><code>alarms</code>: each warning in turn</li>
+            <li><code>sweep</code>: up to 9,000&nbsp;rpm and 70&nbsp;mph and back</li>
+            <li><code>stall</code>: engine dies while coasting</li>
+          </ul>
+          <code>loop 1</code> repeats the scenario 90&nbsp;s after it ends, long enough for the dash to shut itself off. That makes an overnight soak test of the power latch.</li>
+        <li>Tach pulses per turn (<code>ppr</code>, default 3) and paddle Hz per mph are placeholders. In spring, set them to the measured values.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Qty</th><th>Simulator part</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">1</td><td>ESP32 dev board (ESP32-WROOM-32 / DevKitC type)</td><td>Any cheap one. Powered and controlled over USB</td></tr>
+      <tr><td class="mono">1</td><td>ULN2003A (DIP-16) + socket</td><td>U1</td></tr>
+      <tr><td class="mono">1</td><td>12&nbsp;V SPDT relay, e.g. SRD-12VDC-SL-C</td><td>K1 (coil about 30&nbsp;mA)</td></tr>
+      <tr><td class="mono">1</td><td>1k linear potentiometer</td><td>VR1, fuel sender</td></tr>
+      <tr><td class="mono">1</td><td>3-position switch (SP3T slide or rotary)</td><td>SW2, oil sensor</td></tr>
+      <tr><td class="mono">1 / 1</td><td>300&nbsp;Ω 1% · 100&nbsp;Ω 1%</td><td>Oil levels</td></tr>
+      <tr><td class="mono">1 / 1</td><td>1k · 2.2k resistors</td><td>R1 tach pull-up · LED</td></tr>
+      <tr><td class="mono">1</td><td>Momentary pushbutton</td><td>SW1 manual start</td></tr>
+      <tr><td class="mono">1</td><td>3-pin header + jumper</td><td>JP1 tach level</td></tr>
+      <tr><td class="mono">1 / 1</td><td>12&nbsp;V piezo buzzer · LED</td><td>BZ1</td></tr>
+      <tr><td class="mono">1</td><td>Deutsch DT 12-pin, harness side (a second one)</td><td>So the simulator plugs into the real J1</td></tr>
+      <tr><td class="mono">1</td><td>Adjustable bench supply, 0–30&nbsp;V with current limit</td><td>Used by almost every test below. A 12&nbsp;V adapter covers the basics</td></tr>
+      <tr><td class="mono">—</td><td>Small perfboard, hookup wire</td><td></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>Bench test plan</h2>
+  <p>Work down the list as each part of the board gets built. Everything here can be done on the bench this winter.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Area</th><th>Test</th><th>Pass when</th></tr></thead>
+    <tbody>
+      <tr><td>Power</td><td>Dash off, supply at 12.6&nbsp;V, multimeter on µA in series</td><td>Under 20&nbsp;µA</td></tr>
+      <tr><td>Power</td><td>Simulator <code>start</code>, then BTN1, each from off</td><td>5&nbsp;V within 0.5&nbsp;s; Qualia boots and holds itself on</td></tr>
+      <tr><td>Power</td><td><code>run ride</code> through to lanyard off</td><td>Shows the ride summary, turns off about 60&nbsp;s later, back under 20&nbsp;µA</td></tr>
+      <tr><td>Power</td><td>Hold start and drop the supply to 7&nbsp;V for 2&nbsp;s (a cranking dip)</td><td>No reset, or a clean recovery with nothing lost</td></tr>
+      <tr><td>Power</td><td>Supply at 16&nbsp;V for a few minutes</td><td>Works normally, nothing gets warm</td></tr>
+      <tr><td>Power</td><td>Reverse the leads with the current limit at 100&nbsp;mA</td><td>Draws nothing. Works again when connected the right way</td></tr>
+      <tr><td>Tach</td><td><code>run sweep</code>, with JP1 at 12&nbsp;V and again at 5&nbsp;V</td><td>Within 1% of the simulator up to 9,000&nbsp;rpm, no dropouts</td></tr>
+      <tr><td>Paddle</td><td><code>mph</code> 5, 20, 50, 70</td><td>Matches the simulator</td></tr>
+      <tr><td>Warnings</td><td><code>run alarms</code>, then toggle each warning with the engine off</td><td>Correct icon and beep pattern; ignored while rpm is 0</td></tr>
+      <tr><td>Fuel</td><td>Set VR1 to 0, 400 and 780&nbsp;Ω (check with the multimeter)</td><td>The gauge follows it smoothly. Store the empty and full points</td></tr>
+      <tr><td>Oil</td><td>SW2 through all three positions</td><td>Full, mid and low; low raises the oil warning</td></tr>
+      <tr><td>Battery</td><td>Supply at 11.5, 12.6 and 14.4&nbsp;V</td><td>Within 0.1&nbsp;V of the multimeter</td></tr>
+      <tr><td>Water temp</td><td>NTC probe in ice water, then in boiling water</td><td>32&nbsp;°F and about 211&nbsp;°F, within 3&nbsp;°F</td></tr>
+      <tr><td>Memory</td><td>Cut power in the middle of <code>run ride</code></td><td>Hours, odometer and trip survive</td></tr>
+      <tr><td>GPS, IMU, GPX</td><td>Ride in a car, powered from a fused 12&nbsp;V outlet plug, with the simulator supplying rpm</td><td>Speed matches the car, the GPX file downloads and opens, lean and g-force look right in turns</td></tr>
+      <tr><td>Soak</td><td><code>loop 1</code> with <code>run ride</code>, overnight</td><td>Every cycle wakes and shuts down; no hangs or resets</td></tr>
+      <tr><td>Display</td><td>Outdoors at noon at full backlight, viewed through the actual window</td><td>Speed and rpm are readable at arm's length</td></tr>
+      <tr><td>Housing</td><td>Garden-hose spray, then 30&nbsp;min in the freezer and into a warm room, then an hour in the sun</td><td>No water inside and no fogging; the display stays readable</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>Saved for spring</h2>
+  <ul>
+    <li>Five multimeter checks on the real harness (at the top of this page), especially the G tach waveform.</li>
+    <li>Set the real tach pulses per turn by matching the 1,350&nbsp;rpm idle spec.</li>
+    <li>Confirm which end of the fuel range is full, and calibrate it.</li>
+    <li>Check that the CDI's Gy lines behave as expected, and that the stock buzzer works with the new driver.</li>
+    <li>Let the paddle-wheel factor learn from GPS on a few straight runs.</li>
+    <li>Check for electrical noise from the ignition at high rpm, check how the harness pigtails fit, and do the first ride with the old meter's pigtails kept as a fallback.</li>
+  </ul>
+</section>
+
+</div>

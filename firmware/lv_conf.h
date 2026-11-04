@@ -1,0 +1,19 @@
+/* LVGL 9 settings for the GP1200R dash firmware. Anything not set here uses
+   LVGL's default. Copy this file to Documents/Arduino/libraries/lv_conf.h,
+   next to the lvgl folder; that's where the library looks for it. */
+#ifndef LV_CONF_H
+#define LV_CONF_H
+
+#define LV_COLOR_DEPTH 16
+#define LV_USE_OS LV_OS_NONE
+#define LV_MEM_SIZE (64U * 1024U)
+#define LV_DEF_REFR_PERIOD 33
+#define LV_USE_LOG 0
+
+#define LV_FONT_MONTSERRAT_12 1
+#define LV_FONT_MONTSERRAT_14 1
+#define LV_FONT_MONTSERRAT_16 1
+#define LV_FONT_MONTSERRAT_48 1
+#define LV_FONT_DEFAULT &lv_font_montserrat_14
+
+#endif
