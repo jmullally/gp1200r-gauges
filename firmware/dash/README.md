@@ -56,7 +56,7 @@ Send commands from the serial monitor, or from the box at the bottom of the down
 | IMU installed, ski level and still | `level` |
 | Starting from the old meter's hours | `hours <h>`, `odo <miles>` |
 
-These defaults are guesses until they can be measured or decided: `ppr` 3, `tachAmber` 6000, `tachRed` 7000, `startRpm` 800, `lowFuel` 20 % and `fuelTau` 20 seconds. The paddle factor corrects itself from GPS on straight, steady runs above 12 mph.
+These defaults are guesses until they can be measured or decided: `ppr` 3, `tachAmber` 6000, `tachRed` 7000, `startRpm` 800, `lowFuel` 20 %, `fuelTau` 20 seconds, `stopMs` 2000 (no tach pulses means engine stopped), and beeps of 0.4 seconds on and off (`beepOnMs`, `beepOffMs`). The paddle factor corrects itself from GPS on straight, steady runs above 12 mph.
 
 ## How it behaves when something is wrong
 

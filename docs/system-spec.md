@@ -755,9 +755,9 @@ VS-1 to VS-5 measure the ski's own signals before the dash is connected. They co
 | TBD-1 | Tach pulses per rev, and G waveform and amplitude | 3 (simulator) | VS-3, VS-6 |
 | TBD-2 | Amber and red tach marks | 6,000 and 7,000 rpm (mockup). The manual rates maximum output at 7,000 rpm (p.2-1), so this red mark would show at normal full throttle | Owner |
 | TBD-3 | Button-wake timeout | None; 60 s proposed | Owner |
-| TBD-4 | How long without tach pulses means engine stopped | 2 s, setting `stopMs` | Firmware design; confirm in VS-3 |
+| TBD-4 | How long without tach pulses means engine stopped | None; 2 s proposed | Firmware design |
 | TBD-5 | Low-battery shutoff voltage | None; 11.5 V proposed, with a delay. See OI-17 | Owner, bench |
-| TBD-6 | Beep on and off times | 0.4 s on, 0.4 s off, settings `beepOnMs` and `beepOffMs` | Firmware design |
+| TBD-6 | Beep on and off times | None. Mockup blinks at 0.4 s | Firmware design |
 | TBD-7 | Fuel smoothing time constant | 20 s, setting `fuelTau` | VS-7 |
 | TBD-8 | Low-fuel threshold | 20 % (mockup color change). Manual reserve is 10 of 60 L, or 17 % (p.2-2) | Owner |
 | TBD-9 | GPX transfer method and storage | Built as proposed: stored in the Qualia's flash, downloaded over the dash's own Wi-Fi with the engine stopped | Owner to confirm |
