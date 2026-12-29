@@ -349,11 +349,15 @@ package DashRequirements {
         }
         item <'TBD-15'> housingDesign : UndeterminedItem {
             doc /* Housing and window design, including display brightness */
-            attribute :>> currentPlaceholder = "None";
+            attribute :>> currentPlaceholder = "None. The display module is 56.2 mm wide, 59.7 mm tall and 2.3 mm thick, plus its ribbon cable (Adafruit drawing)";
             attribute :>> resolvedBy = "Display in hand";
         }
         item <'TBD-16'> stockConnectorDetails : UndeterminedItem {
-            doc /* Stock connector details: part number of the green connector (it is a socket), and the cavity position of every wire */
+            doc
+            /*
+             * Stock connector details: part number of the green connector (it is a socket), and the
+             * cavity position of every wire
+             */
             attribute :>> currentPlaceholder = "See 6.6";
             attribute :>> resolvedBy = "Markings on the housings; the owner's own meter and ski plugs";
         }
@@ -1402,7 +1406,7 @@ package DashRequirements {
                 phases = PhaseKind::bench;
                 source = "OWN, SCH-BENCH";
             }
-            @Rationale { text = "Top technical risk"; }
+            @Rationale { text = "Top technical risk: a 2.1-inch screen means small digits, and its backlight is fixed at 25 mA"; }
             subject dash : ReplacementDash;
             frame readableInSunlight;
         }
@@ -1824,8 +1828,8 @@ package DashRequirements {
         requirement def <'CON-5'> DisplayModule {
             doc
             /*
-             * The dash shall use the Adafruit Qualia ESP32-S3 (#5800) with the 4" round 720x720
-             * display (#5793).
+             * The dash shall use the Adafruit Qualia ESP32-S3 (#5800) with the 2.1" round 480x480
+             * display (#5806).
              */
             @RequirementInfo {
                 priority = PriorityKind::must;
@@ -1833,11 +1837,11 @@ package DashRequirements {
                 phases = PhaseKind::bench;
                 source = "OWN, RM";
             }
-            @Rationale { text = "Chosen hardware, not yet bought"; }
+            @Rationale { text = "Chosen hardware"; }
             subject dash : ReplacementDash;
 
             attribute boardProductNumber : String = "5800";
-            attribute displayProductNumber : String = "5793";
+            attribute displayProductNumber : String = "5806";
         }
 
         requirement stockConnectors : StockConnectors;

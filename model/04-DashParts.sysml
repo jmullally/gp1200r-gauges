@@ -1307,10 +1307,12 @@ package DashParts {
     // =========================================================================
 
     part def RoundDisplay :> ElectronicPart {
-        attribute :>> partNumber = "Adafruit #5793";
-        attribute diagonal : LengthValue = 4 [USCustomaryUnits::'in'];
-        attribute widthPixels : Positive = 720;
-        attribute heightPixels : Positive = 720;
+        doc /* 2.1" round, no touch. Leave the Qualia's +25, +50 and +100 backlight jumpers open:
+             * this display's limit is the default 25 mA. */
+        attribute :>> partNumber = "Adafruit #5806";
+        attribute diagonal : LengthValue = 2.1 [USCustomaryUnits::'in'];
+        attribute widthPixels : Positive = 480;
+        attribute heightPixels : Positive = 480;
         port displayData : ~DisplayDataPort;
         port riderDisplay : RiderDisplayPort;
     }

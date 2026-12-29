@@ -181,7 +181,7 @@ Priority: M = must, S = should, C = could. Method: T = test, D = demonstration, 
 
 | ID | Name | Statement | Rationale | Source | Pri | Method | Phase |
 |---|---|---|---|---|---|---|---|
-| DSP-1 | SunlightReadability | The display shall let the rider read speed and rpm at arm's length, outdoors at noon at full backlight, through the housing window. | Top technical risk | OWN, SCH-BENCH | M | D | B |
+| DSP-1 | SunlightReadability | The display shall let the rider read speed and rpm at arm's length, outdoors at noon at full backlight, through the housing window. | Top technical risk: a 2.1-inch screen means small digits, and its backlight is fixed at 25 mA | OWN, SCH-BENCH | M | D | B |
 | DSP-2 | SpeedReadout | The dash shall show GPS speed in mph as the main number. | Primary use | OWN, MOCK | M | D | B |
 | DSP-3 | NoLockIndication | The dash shall show "--" instead of a speed while GPS has no lock. | Never show a wrong number | MOCK | M | D | B |
 | DSP-4 | PerimeterTach | The dash shall show engine speed as an arc around the edge of the round display. | Owner liked it | OWN, MOCK | S | D | B |
@@ -224,7 +224,7 @@ Priority: M = must, S = should, C = could. Method: T = test, D = demonstration, 
 | CON-2 | PerfboardBuild | The interface board shall be built on perfboard with through-hole parts and ready-made modules. | No custom PCB; common parts | OWN, SCH-BOM | M | I | B |
 | CON-3 | BenchTestable | The simulator, bench supply, a test load and direct-wired sensors shall exercise every J1 signal without the ski. | Ski in storage until spring 2027 | OWN, SCH-G | M | D | B |
 | CON-4 | SimpleTestEquipment | Each verification shall need no oscilloscope or logic analyzer. | Owner has a multimeter | OWN | S | I | B |
-| CON-5 | DisplayModule | The dash shall use the Adafruit Qualia ESP32-S3 (#5800) with the 4" round 720x720 display (#5793). | Chosen hardware, not yet bought | OWN, RM | M | I | B |
+| CON-5 | DisplayModule | The dash shall use the Adafruit Qualia ESP32-S3 (#5800) with the 2.1" round 480x480 display (#5806). | Chosen hardware | OWN, RM | M | I | B |
 
 **Total: 67** (46 must, 18 should, 3 could).
 
@@ -286,7 +286,7 @@ Priority: M = must, S = should, C = could. Method: T = test, D = demonstration, 
 | `adapterHarness` | `AdapterHarness` | | New matching connectors (6.6) to J1 | `dash` | Joins ski connectors, grounds and buzzer + |
 | `interfaceBoard` | `InterfaceBoard` | | Perfboard, about 70 x 90 mm | `dash` | Switches power and conditions signals |
 | `qualia` | `QualiaBoard` | | Adafruit #5800 | `dash` | Runs firmware, drives display |
-| `roundDisplay` | `RoundDisplay` | | Adafruit #5793, 4", 720x720 | `dash` | Shows information |
+| `roundDisplay` | `RoundDisplay` | | Adafruit #5806, 2.1", 480x480, no touch. Active area 53.3 mm across | `dash` | Shows information |
 | `gpsReceiver` | `GpsReceiver` | | u-blox NEO-M9N | `dash` | Speed, position |
 | `imu` | `ImuModule` | | LSM6DSOX | `dash` | Lean, g-force |
 | `modeButton` | `ModeButton` | BTN1 | 16 mm IP67, switches 12 V | `dash` | Mode, wake |
@@ -485,6 +485,8 @@ J2 carries the two buttons (V12P and BTN1 signal; BTN2 signal and GND). J2 is a 
 | MISO, CS, TX | spare | | MISO may take the MCP23008 INT line |
 | STEMMA QT | I2C, 3V3 | in/out | Bus, and 3.3 V supply for the perfboard logic |
 | 5V, GND | +5V | in | From U1 through a power-only USB-C pigtail |
+
+Leave the +25, +50 and +100 backlight jumpers open: this display's limit is the default 25 mA (Adafruit Qualia guide, Backlight Settings).
 
 ### 6.3 I2C map
 
@@ -763,7 +765,7 @@ VS-1 to VS-5 measure the ski's own signals before the dash is connected. They co
 | TBD-12 | Paddle factor | 2 Hz per mph (simulator) | VS-9 |
 | TBD-13 | Whether paddle speed replaces GPS speed when lock is lost | None; the mockup shows "--" | Owner |
 | TBD-14 | Water-temperature color thresholds | 180 °F amber (mockup) | Owner |
-| TBD-15 | Housing and window design, including display brightness | None | Display in hand |
+| TBD-15 | Housing and window design, including display brightness | None. The display module is 56.2 mm wide, 59.7 mm tall and 2.3 mm thick, plus its ribbon cable (Adafruit drawing) | Display in hand |
 | TBD-16 | Stock connector details: part number of the green connector (it is a socket), and the cavity position of every wire | See 6.6 | Markings on the housings; the owner's own meter and ski plugs |
 | TBD-17 | Rpm above which the engine counts as started | None; 800 rpm proposed, plus the 10 s rule in 2.2. The simulator cranks at 300 rpm and idle is 1,350 rpm | VS-3, or about 60 % of the VS-6 trolling reading |
 

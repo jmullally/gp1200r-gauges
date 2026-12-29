@@ -1,6 +1,6 @@
 # GP1200R Gauges
 
-A replacement dash for a 2001 Yamaha GP1200R whose stock multifunction meter has died. It uses an ESP32 and a 4" round display to show GPS speed, RPM, fuel, oil, temperature warnings and engine hours. It's designed to wire into the ski using the old meter's connections, turn on with the ski, and draw no power when off.
+A replacement dash for a 2001 Yamaha GP1200R whose stock multifunction meter has died. It uses an ESP32 and a 2.1" round display to show GPS speed, RPM, fuel, oil, temperature warnings and engine hours. It's designed to wire into the ski using the old meter's connections, turn on with the ski, and draw no power when off.
 
 ![Dash mockup showing speed, RPM, GPS lock, fuel, temperature and hours](firmware/dash_mockup/preview/2-riding.png)
 
@@ -16,7 +16,7 @@ This is an early prototype, and nothing has been connected to a ski yet.
 | Dash mockup | Runs on an ELEGOO 2.8" CYD with simulated data |
 | Ski simulator firmware | Compiles, not yet run on hardware |
 | Real dash firmware | Not started |
-| Final display (Qualia + 4" round) | Not bought yet |
+| Final display (Qualia + 2.1" round) | Chosen, not tested yet |
 
 Some numbers are still placeholders, including the tach's amber and red marks. The number of tach pulses per engine revolution is also unknown and needs measuring on the ski.
 
@@ -35,7 +35,7 @@ The Yamaha service manual (LIT-18616-02-15) isn't included because it's copyrigh
 ## Hardware
 
 **Final dash**
-- Adafruit Qualia ESP32-S3 (#5800) and 4" round 720x720 display (#5793)
+- Adafruit Qualia ESP32-S3 (#5800) and 2.1" round 480x480 display without touch (#5806)
 - A perfboard interface board with power switching, signal conditioning, ADC, GPS and IMU; see the schematic page for parts
 
 **Prototype**
