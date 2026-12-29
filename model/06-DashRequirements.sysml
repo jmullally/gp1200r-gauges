@@ -254,12 +254,12 @@ package DashRequirements {
         item <'OI-17'> lowBatteryCutoffInNormalRange : OpenItem {
             doc
             /*
-             * The proposed 11.5 V low-battery cutoff (TBD-5) equals the bottom of the normal supply
-             * range (PWR-9), and cranking dips well below it (PWR-10). The dash could shut off when it
-             * should not
+             * The first proposal for the low-battery cutoff, 11.5 V, equaled the bottom of the normal
+             * supply range (PWR-9), and cranking dips well below it (PWR-10). The dash could have shut
+             * off when it should not
              */
-            attribute :>> severity = SeverityKind::medium;
-            attribute :>> suggestedAction = "Owner to choose a cutoff clear of 11.5 V, or narrow PWR-9 to engine running. Make the delay longer than cranking, and ignore the cutoff while start is pressed";
+            attribute :>> status = StatusKind::closed;
+            attribute :>> suggestedAction = "Resolved: the owner chose 10 V for 10 s, which is 1.5 V below the normal range and longer than the 2 s cranking dip. VB-27 tests it";
         }
         item <'OI-18'> inputCapacitorMayLeak : OpenItem {
             doc /* C1 is always connected and may leak more than the 20 µA allowed when off (AN-7) */
@@ -299,8 +299,8 @@ package DashRequirements {
         }
         item <'TBD-5'> lowBatteryVoltage : UndeterminedItem {
             doc /* Low-battery shutoff voltage */
-            attribute :>> currentPlaceholder = "None; 11.5 V proposed, with a delay. See OI-17";
-            attribute :>> resolvedBy = "Owner, bench";
+            attribute :>> currentPlaceholder = "Decided: 10 V for 10 s (PWR-14)";
+            attribute :>> resolvedBy = "Owner, 2026-12-29";
         }
         item <'TBD-6'> beepTiming : UndeterminedItem {
             doc /* Beep on and off times */
@@ -783,25 +783,28 @@ package DashRequirements {
         requirement def <'PWR-14'> LowBatteryShutoff {
             doc
             /*
-             * The dash shall shut down early when the engine is stopped and battery voltage is below a
-             * stored threshold (TBD-5).
+             * The dash shall shut down early when the engine is stopped and battery voltage has stayed
+             * below a stored threshold of 10 V for 10 s. Time while start is pressed does not count (P).
              */
             @RequirementInfo {
                 priority = PriorityKind::should;
                 methods = MethodKind::byTest;
                 phases = PhaseKind::bench;
-                source = "SCH-D";
+                source = "OWN, SCH-D";
             }
-            @Rationale { text = "Leaves enough charge to start"; }
+            @Rationale { text = "Stops the dash draining a flat battery further. It does not preserve enough charge to start; the PWR-6 and PWR-16 timers limit the drain"; }
             subject dash : ReplacementDash;
             frame noBatteryDrain;
 
-            attribute lowBatteryThreshold : ElectricPotentialDifferenceValue { @ToBeDetermined { tbdId = "TBD-5"; } }
-            attribute batteryVoltage : ElectricPotentialDifferenceValue;
+            attribute lowBatteryThreshold : ElectricPotentialDifferenceValue = 10 [V];
+            attribute lowBatteryDelay : DurationValue = 10 [s];
+            attribute lowBatteryDuration : DurationValue {
+                doc /* Time below lowBatteryThreshold without a break. Zero while start is pressed. */
+            }
             attribute engineIsStopped : Boolean;
             attribute shutsDownEarly : Boolean;
             require constraint shutsDownBelowThreshold {
-                (engineIsStopped and batteryVoltage < lowBatteryThreshold) implies shutsDownEarly
+                (engineIsStopped and lowBatteryDuration >= lowBatteryDelay) implies shutsDownEarly
             }
         }
         requirement def <'PWR-15'> HangRelease {
@@ -1866,12 +1869,8 @@ package DashRequirements {
         #affectedBy dependency from offStateCurrent to 'OI-16';
         #affectedBy dependency from offStateCurrent to 'OI-18';
         #affectedBy dependency from shutoffAnyTachLevel to 'A-7';
-        #affectedBy dependency from supplyRange to 'OI-17';
-        #affectedBy dependency from crankingDip to 'OI-17';
         #affectedBy dependency from reversePolarity to 'OI-7';
         #affectedBy dependency from reversePolarity to 'A-7';
-        #affectedBy dependency from lowBatteryShutoff to 'TBD-5';
-        #affectedBy dependency from lowBatteryShutoff to 'OI-17';
         #affectedBy dependency from hangRelease to 'A-7';
         #affectedBy dependency from buttonWakeShutoff to 'TBD-3';
         #affectedBy dependency from buttonWakeShutoff to 'A-7';

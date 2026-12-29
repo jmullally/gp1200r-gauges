@@ -308,9 +308,13 @@ package DashBehavior {
         }
 
         // Levels
-        attribute lowBatteryThreshold : ElectricPotentialDifferenceValue default 11.5 [V] {
-            doc /* Shutdown level with the engine stopped (T12). A delay is also proposed. */
-            @ValueStatus { kind = (ValueStatusKind::tbd, ValueStatusKind::proposed); specRef = "TBD-5"; }
+        attribute lowBatteryThreshold : ElectricPotentialDifferenceValue default 10 [V] {
+            doc /* Shutdown level with the engine stopped (T12). Owner decision. */
+            @ValueStatus { kind = ValueStatusKind::designTarget; specRef = "PWR-14"; }
+        }
+        attribute lowBatteryDelay : DurationValue default 10 [s] {
+            doc /* How long the battery must stay below lowBatteryThreshold (T12). Owner decision. */
+            @ValueStatus { kind = ValueStatusKind::designTarget; specRef = "PWR-14"; }
         }
         attribute wakeThreshold : ElectricPotentialDifferenceValue default 2.1 [V] {
             doc /* Typical gate threshold of Q2; 0.8 to 3.0 V across parts. */
@@ -344,7 +348,11 @@ package DashBehavior {
         attribute supplyPresent : Boolean = batteryPower.voltage > 0 [V];
         attribute tachDrivesWake : Boolean = tachPulses.frequency > 0 [Hz] and tachPulses.amplitude >= tachWakeLevel;
         attribute wakeDischarged : Boolean = wakeVoltage < wakeThreshold;
-        attribute batteryLow : Boolean = batteryVoltage < lowBatteryThreshold;
+        attribute lowBatteryDuration : DurationValue {
+            doc /* How long batteryVoltage has stayed below lowBatteryThreshold without a break.
+                 * Zero while the start signal is active or tach pulses are present. */
+        }
+        attribute batteryLow : Boolean = lowBatteryDuration >= lowBatteryDelay;
 
         entry; then off;
 

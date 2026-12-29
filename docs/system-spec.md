@@ -85,7 +85,7 @@ State machine `DashModes`. Alerts run in a parallel region, `AlertStates`, becau
 | T9 | `running` | `afterRideSummary` | Tach pulses absent (lanyard pulled, stall) | Detection time TBD-4 |
 | T10 | `afterRideSummary` | `running` | Tach pulses return | |
 | T11 | `afterRideSummary` | `shuttingDown` | Summary time elapsed | About 60 s after engine stop (SCH-BENCH) |
-| T12 | `afterRideSummary`, `buttonWake` | `shuttingDown` | Low battery with engine stopped | Threshold TBD-5 |
+| T12 | `afterRideSummary`, `buttonWake` | `shuttingDown` | Low battery with engine stopped | Below 10 V for 10 s without a break (PWR-14) |
 | T13 | `shuttingDown` | `off` | HOLD low and WAKE discharged | Immediate if WAKE is already discharged, otherwise up to the wake hold time |
 | T14 | `shuttingDown` | `waking` | A wake input goes active before 5 V falls | Behavior is an assumption, A-5 |
 | T15 | any powered state | `off` | Supply removed | Immediate. Totals must survive (DAT-1) |
@@ -141,7 +141,7 @@ Priority: M = must, S = should, C = could. Method: T = test, D = demonstration, 
 | PWR-11 | ReversePolarity | The dash shall draw no more than 1 mA (P) from a reversed 12 V supply and work normally once it is corrected. | Miswired battery. Source says "draws nothing"; see OI-7 | SCH-A, SCH-BENCH | M | T | B |
 | PWR-12 | SurgeClamp | The dash shall have a transient suppressor (D2, P6KE20A) across its protected 12 V rail. | Harness voltage spikes | SCH-A | S | I | B |
 | PWR-13 | InputFusing | The dash shall be supplied through a 2 A fuse (F1). | Limits fault current | SCH-A | M | I | B |
-| PWR-14 | LowBatteryShutoff | The dash shall shut down early when the engine is stopped and battery voltage is below a stored threshold (TBD-5). | Leaves enough charge to start | SCH-D | S | T | B |
+| PWR-14 | LowBatteryShutoff | The dash shall shut down early when the engine is stopped and battery voltage has stayed below a stored threshold of 10 V for 10 s. Time while start is pressed does not count (P). | Stops the dash draining a flat battery further. It does not preserve enough charge to start; the PWR-6 and PWR-16 timers limit the drain | OWN, SCH-D | S | T | B |
 | PWR-15 | HangRelease | The dash shall release HOLD within 30 s (P) of the firmware ceasing to run normally. | A hung firmware would hold the latch and drain the battery | OWN, PROP | S | T | B |
 | PWR-16 | ButtonWakeShutoff | When woken by BTN1 with the engine not started, the dash shall switch off its 5 V rail after a stored timeout (TBD-3). | A press with the engine off must not leave the dash on | OWN, PROP | M | T | B |
 
@@ -698,7 +698,7 @@ VB = bench, VS = spring, on the ski. Items marked (P) are proposed additions; th
 | VB-24 (P) | `VerifyBuzzerLoad` | Resistive load drawing 150 mA in place of the buzzer. Pass: Q4 not hot; record its voltage drop | ALM-7 |
 | VB-25 (P) | `VerifyScreenContent` | Walk through every screen with BTN1, GPS disconnected and connected; operate BTN2; change pulses per rev and check the reading follows | SNS-3, DSP-2, DSP-3, DSP-4, DSP-5, DSP-10, DSP-11, DSP-14, DAT-2 |
 | VB-26 (P) | `InspectBuild` | Inspect against the schematic and parts list | PWR-12, PWR-13, SNS-15, CON-1, CON-2, CON-4, CON-5 |
-| VB-27 (P) | `VerifyLowBatteryShutoff` | Engine stopped, lower the supply below the threshold. Pass: shuts down early. | PWR-14 |
+| VB-27 (P) | `VerifyLowBatteryShutoff` | Engine stopped, dash woken by BTN1. (a) Supply at 10.5 V: stays on until the normal timeout. (b) Wake it again, drop to 9.5 V for 5 s, then return to 12 V: stays on. (c) Drop to 9.5 V and leave it: shuts down about 10 s later, before the normal timeout. (d) Wake it again and hold start at 9.5 V for 12 s: stays on while start is held. | PWR-14 |
 | VB-28 (P) | `VerifySimulatorCoverage` | Check that every J1 signal can be driven or loaded on the bench. J1-8 uses the VB-8 load, since the simulator does not connect to it | CON-3 |
 
 ### 8.2 Spring, on the ski
@@ -743,7 +743,7 @@ VS-1 to VS-5 measure the ski's own signals before the dash is connected. They co
 | OI-14 | Low | The fuel sender changes in steps (MAN p.7-32), so the mockup's 1 % fuel readout shows more precision than exists | Show coarser steps |
 | OI-15 | Low | The bench supply stops at 30 V, so 40 V tach tolerance cannot be fully tested | Rely on AN-6 |
 | OI-16 | Low | README says "no power when off". The design draws leakage, under 20 µA | Treat under 20 µA as meeting the need (AN-7) |
-| OI-17 | Medium | The proposed 11.5 V low-battery cutoff (TBD-5) equals the bottom of the normal supply range (PWR-9), and cranking dips well below it (PWR-10). The dash could shut off when it should not | Owner to choose a cutoff clear of 11.5 V, or narrow PWR-9 to engine running. Make the delay longer than cranking, and ignore the cutoff while start is pressed |
+| OI-17 | Closed | The first proposal for the low-battery cutoff, 11.5 V, equaled the bottom of the normal supply range (PWR-9), and cranking dips well below it (PWR-10). The dash could have shut off when it should not | Resolved: the owner chose 10 V for 10 s, which is 1.5 V below the normal range and longer than the 2 s cranking dip. VB-27 tests it |
 | OI-18 | Low | C1 is always connected and may leak more than the 20 µA allowed when off (AN-7) | Buy a low-leakage part, let it settle for a few minutes, and measure in VB-1 |
 | OI-19 | Low | A weak tach signal may not keep the dash on by itself. With 5 V pulses at idle, WAKE reaches about 2.6 V, but Q2 may need up to 3.0 V (AN-9). It matters only if the firmware has also dropped HOLD | Record the 5 V result in VB-22. If the ski's signal is weak (VS-3), raise C7 to 0.22 µF or pick a Q2 with a lower threshold |
 
@@ -755,7 +755,7 @@ VS-1 to VS-5 measure the ski's own signals before the dash is connected. They co
 | TBD-2 | Amber and red tach marks | 6,000 and 7,000 rpm (mockup). The manual rates maximum output at 7,000 rpm (p.2-1), so this red mark would show at normal full throttle | Owner |
 | TBD-3 | Button-wake timeout | None; 60 s proposed | Owner |
 | TBD-4 | How long without tach pulses means engine stopped | None; 2 s proposed | Firmware design |
-| TBD-5 | Low-battery shutoff voltage | None; 11.5 V proposed, with a delay. See OI-17 | Owner, bench |
+| TBD-5 | Low-battery shutoff voltage | Decided: 10 V for 10 s (PWR-14) | Owner, 2026-12-29 |
 | TBD-6 | Beep on and off times | None. Mockup blinks at 0.4 s | Firmware design |
 | TBD-7 | Fuel smoothing time constant | None | VS-7 |
 | TBD-8 | Low-fuel threshold | 20 % (mockup color change). Manual reserve is 10 of 60 L, or 17 % (p.2-2) | Owner |

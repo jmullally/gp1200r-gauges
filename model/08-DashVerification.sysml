@@ -374,7 +374,13 @@ package DashVerification {
             }
         }
         verification def <'VB-27'> VerifyLowBatteryShutoff {
-            doc /* Engine stopped, lower the supply below the threshold. Pass: shuts down early. */
+            doc
+            /*
+             * Engine stopped, dash woken by BTN1. (a) Supply at 10.5 V: stays on until the normal
+             * timeout. (b) Wake it again, drop to 9.5 V for 5 s, then return to 12 V: stays on.
+             * (c) Drop to 9.5 V and leave it: shuts down about 10 s later, before the normal timeout.
+             * (d) Wake it again and hold start at 9.5 V for 12 s: stays on while start is held.
+             */
             @VerificationInfo { phase = PhaseKind::bench; isProposed = true; }
             subject dash : ReplacementDash;
             objective {
@@ -540,8 +546,6 @@ package DashVerification {
         #affectedBy dependency from VerifyReversePolarity to 'OI-7';
         #affectedBy dependency from VerifyTachHighAmplitude to 'OI-15';
         #affectedBy dependency from VerifyBuzzerLoad to 'OI-8';
-        #affectedBy dependency from VerifyLowBatteryShutoff to 'TBD-5';
-        #affectedBy dependency from VerifyLowBatteryShutoff to 'OI-17';
         #affectedBy dependency from VerifyWake to 'TBD-3';
         #affectedBy dependency from VerifyWake to 'TBD-17';
         #affectedBy dependency from VerifyOffCurrent to 'OI-18';
