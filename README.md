@@ -16,7 +16,7 @@ This is an early prototype, and nothing has been connected to a ski yet.
 | Dash mockup | Runs on an ELEGOO 2.8" CYD with simulated data |
 | Dash mockup for the final display | Compiles, not yet run on hardware |
 | Ski simulator firmware | Compiles, not yet run on hardware |
-| Real dash firmware | Not started |
+| [Real dash firmware](firmware/dash/) | Logic tested on a PC, compiles, not yet run on hardware |
 | Final display (Qualia + 2.1" round) | Chosen, not tested yet |
 
 Some numbers are still placeholders, including the tach's amber and red marks. The number of tach pulses per engine revolution is also unknown and needs measuring on the ski.
@@ -26,12 +26,13 @@ Some numbers are still placeholders, including the tach's amber and red marks. T
 | Path | What it is |
 |---|---|
 | [`docs/interface-schematic.html`](docs/interface-schematic.html) | Wiring, schematics, parts lists and bench test plan. Download it and open it in a browser. |
+| [`firmware/dash/`](firmware/dash/) | The real dash firmware, with its own README and tests |
 | [`firmware/dash_mockup/`](firmware/dash_mockup/) | The dash mockup for the CYD, plus preview images |
 | [`firmware/dash_mockup_qualia/`](firmware/dash_mockup_qualia/) | The same mockup for the Qualia and 2.1" round display |
 | [`firmware/ski_simulator/`](firmware/ski_simulator/) | Imitates the ski's tach, paddle wheel, alarm and start signals for bench testing |
 | [`firmware/tools/cyd_capture.py`](firmware/tools/cyd_capture.py) | Saves screen captures from either mockup over USB |
 | [`firmware/tools/make_digit_font.py`](firmware/tools/make_digit_font.py) | Makes the large font for the speed readout |
-| [`firmware/lv_conf.h`](firmware/lv_conf.h) | LVGL settings for both mockups |
+| [`firmware/lv_conf.h`](firmware/lv_conf.h) | LVGL settings for the dash and both mockups |
 
 The Yamaha service manual (LIT-18616-02-15) isn't included because it's copyrighted. The schematic page cites its wiring pages, 7-32 to 7-40.
 

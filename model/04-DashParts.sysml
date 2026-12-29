@@ -1095,7 +1095,7 @@ package DashParts {
     // =========================================================================
 
     part def DashFirmware {
-        doc /* Planned; not started. Performs the functions in spec 5.9 and runs the modes and
+        doc /* Written in firmware/dash, not yet run on hardware. Performs the functions in spec 5.9 and runs the modes and
              * alerts side by side. */
 
         port logicPulses : ~LogicPulsePort;
