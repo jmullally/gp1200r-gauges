@@ -1497,7 +1497,11 @@ package DashParts {
         }
         attribute lowBatteryThreshold : ElectricPotentialDifferenceValue
             = qualia.dashFirmware.operation.modes.lowBatteryThreshold {
-            @ValueStatus { kind = (ValueStatusKind::tbd, ValueStatusKind::proposed); specRef = "TBD-5"; }
+            @ValueStatus { kind = ValueStatusKind::designTarget; specRef = "PWR-14"; }
+        }
+        attribute lowBatteryDelay : DurationValue
+            = qualia.dashFirmware.operation.modes.lowBatteryDelay {
+            @ValueStatus { kind = ValueStatusKind::designTarget; specRef = "PWR-14"; }
         }
         attribute lowFuelThreshold : Real
             = qualia.dashFirmware.evaluateAlarms.lowFuelThreshold {
