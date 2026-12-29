@@ -14,6 +14,7 @@ This is an early prototype, and nothing has been connected to a ski yet.
 |---|---|
 | Interface schematic and parts lists | Drafted, not built |
 | Dash mockup | Runs on an ELEGOO 2.8" CYD with simulated data |
+| Dash mockup for the final display | Compiles, not yet run on hardware |
 | Ski simulator firmware | Compiles, not yet run on hardware |
 | Real dash firmware | Not started |
 | Final display (Qualia + 2.1" round) | Chosen, not tested yet |
@@ -26,9 +27,11 @@ Some numbers are still placeholders, including the tach's amber and red marks. T
 |---|---|
 | [`docs/interface-schematic.html`](docs/interface-schematic.html) | Wiring, schematics, parts lists and bench test plan. Download it and open it in a browser. |
 | [`firmware/dash_mockup/`](firmware/dash_mockup/) | The dash mockup for the CYD, plus preview images |
+| [`firmware/dash_mockup_qualia/`](firmware/dash_mockup_qualia/) | The same mockup for the Qualia and 2.1" round display |
 | [`firmware/ski_simulator/`](firmware/ski_simulator/) | Imitates the ski's tach, paddle wheel, alarm and start signals for bench testing |
-| [`firmware/tools/cyd_capture.py`](firmware/tools/cyd_capture.py) | Saves screen captures from the mockup over USB |
-| [`firmware/lv_conf.h`](firmware/lv_conf.h) | LVGL settings for the mockup |
+| [`firmware/tools/cyd_capture.py`](firmware/tools/cyd_capture.py) | Saves screen captures from either mockup over USB |
+| [`firmware/tools/make_digit_font.py`](firmware/tools/make_digit_font.py) | Makes the large font for the speed readout |
+| [`firmware/lv_conf.h`](firmware/lv_conf.h) | LVGL settings for both mockups |
 
 The Yamaha service manual (LIT-18616-02-15) isn't included because it's copyrighted. The schematic page cites its wiring pages, 7-32 to 7-40.
 
@@ -67,6 +70,18 @@ With the mockup running, this freezes the demo at 5, 40, 50 and 66 seconds and s
 ```bash
 python firmware/tools/cyd_capture.py COM3 captures 5 40 50 66
 ```
+
+## Run the mockup on the Qualia
+
+**This version hasn't been run on hardware yet.** It needs the same Arduino core and LVGL, but not LovyanGFX.
+
+1. Leave the Qualia's +25, +50 and +100 backlight jumpers open. This display's limit is the default 25 mA.
+2. With the power off, plug in the display's ribbon, metal contacts facing the board and pin 1 furthest from the JST connector.
+3. Check the hardware first with Adafruit's [rainbow demo](https://learn.adafruit.com/adafruit-qualia-esp32-s3-for-rgb666-displays/arduino-rainbow-demo) for the 2.1" round display.
+4. Copy `firmware/lv_conf.h` as above. If you copied it before this version was added, copy it again, because it now includes more font sizes.
+5. Open `firmware/dash_mockup_qualia/dash_mockup_qualia.ino`, select **Adafruit Qualia ESP32-S3 RGB666** and its port, and upload with the default board options. If the upload can't connect, hold BOOT, tap RESET, release BOOT, and try again.
+
+If the screen stays dark, open the serial monitor. Startup problems are printed every 2 seconds.
 
 ## Run the ski simulator
 

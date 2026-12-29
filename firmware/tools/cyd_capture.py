@@ -2,7 +2,7 @@
 
 Usage: python cyd_capture.py COM3 out_dir 5 40 50 66
 Each number freezes the demo at that many seconds and saves out_dir/t<seconds>.png.
-Needs pyserial. The demo resumes when it finishes.
+Needs pyserial. The demo resumes when it finishes. Works with the CYD and the Qualia.
 """
 import os
 import struct
@@ -11,6 +11,7 @@ import time
 import zlib
 
 import serial
+from serial.tools import list_ports
 
 
 def write_png(path, w, h, rgb):
@@ -63,8 +64,12 @@ def main():
     name, out_dir, times = sys.argv[1], sys.argv[2], sys.argv[3:]
     os.makedirs(out_dir, exist_ok=True)
     port = serial.Serial()
-    port.port, port.baudrate, port.timeout = name, 921600, 5
-    port.dtr = port.rts = False  # opening the port must not reset the board
+    port.port, port.baudrate, port.timeout = name, 921600, 10
+    # Opening the port must not reset the CYD, so both lines stay off. The Qualia's
+    # built-in USB (Adafruit's vendor ID) only sends data while DTR is on.
+    usb_id = next((p.vid for p in list_ports.comports() if p.device == name), None)
+    port.dtr = usb_id == 0x239A
+    port.rts = False
     port.open()
     time.sleep(0.2)
     port.reset_input_buffer()
