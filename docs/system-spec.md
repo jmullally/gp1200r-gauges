@@ -2,7 +2,7 @@
 
 Draft 1, 2026-12-29. Input for the SysML v2 model. The names in section 5 are a contract: copy them exactly.
 
-**What exists today:** a display mockup running on a 2.8" CYD with simulated data, and ski simulator firmware that compiles but has never run on hardware. The interface board, dash firmware, final display, housing and simulator hardware are all **planned**, not built. Nothing has been connected to a ski.
+**What exists today:** a display mockup running on a 2.8" CYD with simulated data, dash firmware whose logic is tested on a PC, and ski simulator firmware. Neither the dash firmware nor the simulator has run on hardware. The interface board, final display, housing and simulator hardware are all **planned**, not built. Nothing has been connected to a ski.
 
 **Source codes used below**
 
@@ -294,7 +294,7 @@ Priority: M = must, S = should, C = could. Method: T = test, D = demonstration, 
 | `waterTempProbe` | `WaterTempProbe` | | 10k NTC, B 3950 | `dash` | Cooling outlet temperature |
 | `housing` | `DashHousing` | | Design not started | `dash` | Weather protection |
 | `displayWindow` | `DisplayWindow` | | Design not started | `housing` | Clear cover |
-| `dashFirmware` | `DashFirmware` | | Not started | `qualia` | Performs the functions in 5.9 |
+| `dashFirmware` | `DashFirmware` | | `firmware/dash`, not yet run on hardware | `qualia` | Performs the functions in 5.9 |
 | `powerSection` | `PowerSection` | sheet A | | `interfaceBoard` | Protection, latch, 5 V |
 | `inputFuse` | `InputFuse` | F1 | 2 A blade | `powerSection` | Fault protection |
 | `reverseDiode` | `SchottkyDiode` | D1 | 1N5822 | `powerSection` | Blocks reverse polarity |
@@ -427,7 +427,7 @@ In `benchContext`, `skiSimulator` offers the same ski-side ports, so the same in
 
 ### 5.9 Software functions (performed by `dashFirmware`)
 
-All are planned. Usage name on the left, action definition on the right.
+Written in `firmware/dash`, not yet run on hardware. Usage name on the left, action definition on the right.
 
 | Usage | Definition | Function | Satisfies (with hardware) |
 |---|---|---|---|
@@ -478,11 +478,12 @@ J2 carries the two buttons (V12P and BTN1 signal; BTN2 signal and GND). J2 is a 
 
 | Pin | Net | Direction | Use |
 |---|---|---|---|
-| A0 | TACH | in | Hardware pulse counter |
-| A1 | PADDLE | in | Hardware pulse counter. Leave the backlight-PWM jumper open |
+| A0 | TACH | in | Each pulse is timed by interrupt |
+| A1 | PADDLE | in | Each pulse is timed by interrupt. Leave the backlight-PWM jumper open |
 | SCK | HOLD | out | High keeps power on |
 | MOSI | BUZZER | out | High sounds the buzzer |
-| MISO, CS, TX | spare | | MISO may take the MCP23008 INT line |
+| TX | LOG | out | GPIO43. One line of readings a second for bench tests. In Arduino code use the number, because the core's `TX` name is A1 on this board |
+| MISO, CS | spare | | MISO may take the MCP23008 INT line |
 | STEMMA QT | I2C, 3V3 | in/out | Bus, and 3.3 V supply for the perfboard logic |
 | 5V, GND | +5V | in | From U1 through a power-only USB-C pigtail |
 
@@ -754,16 +755,16 @@ VS-1 to VS-5 measure the ski's own signals before the dash is connected. They co
 | TBD-1 | Tach pulses per rev, and G waveform and amplitude | 3 (simulator) | VS-3, VS-6 |
 | TBD-2 | Amber and red tach marks | 6,000 and 7,000 rpm (mockup). The manual rates maximum output at 7,000 rpm (p.2-1), so this red mark would show at normal full throttle | Owner |
 | TBD-3 | Button-wake timeout | None; 60 s proposed | Owner |
-| TBD-4 | How long without tach pulses means engine stopped | None; 2 s proposed | Firmware design |
+| TBD-4 | How long without tach pulses means engine stopped | 2 s, setting `stopMs` | Firmware design; confirm in VS-3 |
 | TBD-5 | Low-battery shutoff voltage | None; 11.5 V proposed, with a delay. See OI-17 | Owner, bench |
-| TBD-6 | Beep on and off times | None. Mockup blinks at 0.4 s | Firmware design |
-| TBD-7 | Fuel smoothing time constant | None | VS-7 |
+| TBD-6 | Beep on and off times | 0.4 s on, 0.4 s off, settings `beepOnMs` and `beepOffMs` | Firmware design |
+| TBD-7 | Fuel smoothing time constant | 20 s, setting `fuelTau` | VS-7 |
 | TBD-8 | Low-fuel threshold | 20 % (mockup color change). Manual reserve is 10 of 60 L, or 17 % (p.2-2) | Owner |
-| TBD-9 | GPX transfer method and storage | None; Wi-Fi download proposed | Owner |
+| TBD-9 | GPX transfer method and storage | Built as proposed: stored in the Qualia's flash, downloaded over the dash's own Wi-Fi with the engine stopped | Owner to confirm |
 | TBD-10 | Lean and g-force accuracy | None | Owner |
 | TBD-11 | Hose spray duration and direction | None | Owner |
 | TBD-12 | Paddle factor | 2 Hz per mph (simulator) | VS-9 |
-| TBD-13 | Whether paddle speed replaces GPS speed when lock is lost | None; the mockup shows "--" | Owner |
+| TBD-13 | Whether paddle speed replaces GPS speed when lock is lost | Shows "--". The setting `paddleBackup` shows paddle speed instead | Owner |
 | TBD-14 | Water-temperature color thresholds | 180 °F amber (mockup) | Owner |
 | TBD-15 | Housing and window design, including display brightness | None. The display module is 56.2 mm wide, 59.7 mm tall and 2.3 mm thick, plus its ribbon cable (Adafruit drawing) | Display in hand |
 | TBD-16 | Stock connector details: part number of the green connector (it is a socket), and the cavity position of every wire | See 6.6 | Markings on the housings; the owner's own meter and ski plugs |

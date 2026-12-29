@@ -1,6 +1,6 @@
 package DashBehavior {
-    doc /* Software functions (spec 5.9) and state machines (spec section 2). All of it is
-         * planned; no dash firmware exists yet. */
+    doc /* Software functions (spec 5.9) and state machines (spec section 2). The software
+         * functions are written in firmware/dash but have not run on hardware yet. */
 
     private import ScalarValues::*;
     private import DashUnits::*;
