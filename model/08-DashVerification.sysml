@@ -32,10 +32,10 @@ package DashVerification {
         verification def <'VB-1'> VerifyOffCurrent {
             doc
             /*
-             * Dash off, 12.6 V supply, multimeter on µA. Pass: under 20 µA. Blocked by OI-2 while the
-             * simulator is connected
+             * Dash off, 12.6 V supply, multimeter on µA. Pass: under 20 µA. Repeat with the
+             * simulator's tach line resting high (tachrest 1)
              */
-            @VerificationInfo { phase = PhaseKind::bench; isProposed = false; blockedBy = "OI-2"; }
+            @VerificationInfo { phase = PhaseKind::bench; isProposed = false; }
             subject dash : ReplacementDash;
             objective {
                 verify offStateCurrent;
@@ -47,9 +47,9 @@ package DashVerification {
              * Simulator start, then BTN1, each from off. Pass: 5 V within 0.5 s; Qualia boots and
              * raises HOLD within 1 s of 5 V coming up. Leave it after BTN1: it turns off at the stored
              * timeout. Then crank for under 10 s without starting: no ride summary appears. A phone's
-             * slow-motion video can time it (P). Blocked by OI-2
+             * slow-motion video can time it (P).
              */
-            @VerificationInfo { phase = PhaseKind::bench; isProposed = false; blockedBy = "OI-2"; }
+            @VerificationInfo { phase = PhaseKind::bench; isProposed = false; }
             subject dash : ReplacementDash;
             objective {
                 verify startWake;
@@ -62,9 +62,9 @@ package DashVerification {
             doc
             /*
              * run ride. Pass: summary shown, off 50 to 70 s after lanyard off, back under 20 µA. Then
-             * press BTN1: fuel, hours and the last ride are shown. Blocked by OI-2
+             * press BTN1: fuel, hours and the last ride are shown.
              */
-            @VerificationInfo { phase = PhaseKind::bench; isProposed = false; blockedBy = "OI-2"; }
+            @VerificationInfo { phase = PhaseKind::bench; isProposed = false; }
             subject dash : ReplacementDash;
             objective {
                 verify afterRideShutoff;
@@ -109,8 +109,8 @@ package DashVerification {
              * Jitter off. With JP1 at 12 V, set rpm 1350, 3000, 6000 and 9000, returning to 0 before
              * each. Then run sweep. For the 5 V limit, keep JP1 at 12 V and change the simulator's R1
              * to 3.9 kΩ, so J1-4 peaks at about 5.1 V. Check that peak on the multimeter with the
-             * simulator stopped (P). Pass: within 1 % at each point, no dropouts in the sweep at
-             * either level
+             * simulator stopped and tachrest 1 (P). Pass: within 1 % at each point, no dropouts in the
+             * sweep at either level
              */
             @VerificationInfo { phase = PhaseKind::bench; isProposed = false; }
             subject dash : ReplacementDash;
@@ -169,7 +169,7 @@ package DashVerification {
             doc
             /*
              * SW2 through all positions, then disconnect it (P). Pass: 0 Ω full, 100 Ω mid, 300 Ω low,
-             * open low; low raises the warning. The source plan expects the reverse, OI-1
+             * open low; low raises the warning
              */
             @VerificationInfo { phase = PhaseKind::bench; isProposed = false; }
             subject dash : ReplacementDash;
@@ -233,12 +233,8 @@ package DashVerification {
             }
         }
         verification def <'VB-16'> VerifySoak {
-            doc
-            /*
-             * loop 1, run ride, overnight. Pass: every cycle wakes and shuts down; no hangs or resets.
-             * Blocked by OI-2
-             */
-            @VerificationInfo { phase = PhaseKind::bench; isProposed = false; blockedBy = "OI-2"; }
+            doc /* loop 1, run ride, overnight. Pass: every cycle wakes and shuts down; no hangs or resets. */
+            @VerificationInfo { phase = PhaseKind::bench; isProposed = false; }
             subject dash : ReplacementDash;
             objective {
                 verify afterRideShutoff;
@@ -295,9 +291,10 @@ package DashVerification {
             /*
              * After the engine stops, unplug the simulator's TACH wire, then hold J1-4 at 0, 5, 12 and
              * 14.4 V DC through a 100 Ω resistor. Take 5 V from the DevKit, and raise the supply for
-             * 14.4 V. Pass: still turns off on time. Blocked by OI-2
+             * 14.4 V. Pass: still turns off on time. Then, from off, apply each level again: the dash
+             * stays off
              */
-            @VerificationInfo { phase = PhaseKind::bench; isProposed = true; blockedBy = "OI-2"; }
+            @VerificationInfo { phase = PhaseKind::bench; isProposed = true; }
             subject dash : ReplacementDash;
             objective {
                 verify shutoffAnyTachLevel;
@@ -306,11 +303,12 @@ package DashVerification {
         verification def <'VB-22'> VerifyFirmwareFaults {
             doc
             /*
-             * Use firmware test commands, never a jumper on the HOLD pin. With tach pulses, command
-             * HOLD low: stays on. With no pulses, stop the main loop: HOLD released within 30 s and
-             * the dash turns off. Blocked by OI-2
+             * Use firmware test commands, never a jumper on the HOLD pin. With tach pulses at 1,350
+             * rpm and JP1 at 12 V, command HOLD low: stays on. Repeat at 5 V, with R1 as in VB-7, and
+             * record the result (OI-19). With no pulses, stop the main loop: HOLD released within 30 s
+             * and the dash turns off.
              */
-            @VerificationInfo { phase = PhaseKind::bench; isProposed = true; blockedBy = "OI-2"; }
+            @VerificationInfo { phase = PhaseKind::bench; isProposed = true; }
             subject dash : ReplacementDash;
             objective {
                 verify engineKeepsPower;
@@ -322,9 +320,10 @@ package DashVerification {
             /*
              * Power the dash and simulator from a separate 12 V battery or adapter; never put 30 V on
              * J1-1, because D2 conducts from about 20 V. Move the simulator's ULN2003A pin 9 (COM) and
-             * the top of R1 from 12 V to the bench supply, use a 1 W R1, and unplug the start relay.
-             * Join the two negatives. At 30 V, J1-4 peaks at about 21 V. Pass: counts correctly, R7
-             * not overheated. AN-6 covers the rest up to 40 V
+             * the top of R1 from 12 V to the bench supply, use a 1 W R1, set tachrest 1 so that R1
+             * stays cool when stopped, and unplug the start relay. Join the two negatives. At 30 V,
+             * J1-4 peaks at about 21 V. Pass: counts correctly, R7 not overheated. AN-6 covers the
+             * rest up to 40 V
              */
             @VerificationInfo { phase = PhaseKind::bench; isProposed = true; }
             subject dash : ReplacementDash;
@@ -375,8 +374,8 @@ package DashVerification {
             }
         }
         verification def <'VB-27'> VerifyLowBatteryShutoff {
-            doc /* Engine stopped, lower the supply below the threshold. Pass: shuts down early. Blocked by OI-2 */
-            @VerificationInfo { phase = PhaseKind::bench; isProposed = true; blockedBy = "OI-2"; }
+            doc /* Engine stopped, lower the supply below the threshold. Pass: shuts down early. */
+            @VerificationInfo { phase = PhaseKind::bench; isProposed = true; }
             subject dash : ReplacementDash;
             objective {
                 verify lowBatteryShutoff;
@@ -539,27 +538,22 @@ package DashVerification {
 
         #affectedBy dependency from VerifyTachSweep to 'OI-9';
         #affectedBy dependency from VerifyReversePolarity to 'OI-7';
-        #affectedBy dependency from VerifyOilInput to 'OI-1';
-        #affectedBy dependency from VerifyTachHighAmplitude to 'OI-3';
         #affectedBy dependency from VerifyTachHighAmplitude to 'OI-15';
         #affectedBy dependency from VerifyBuzzerLoad to 'OI-8';
-        #affectedBy dependency from VerifyAfterRide to 'OI-2';
-        #affectedBy dependency from VerifySoak to 'OI-2';
         #affectedBy dependency from VerifyLowBatteryShutoff to 'TBD-5';
         #affectedBy dependency from VerifyLowBatteryShutoff to 'OI-17';
-        #affectedBy dependency from VerifyLowBatteryShutoff to 'OI-2';
         #affectedBy dependency from VerifyWake to 'TBD-3';
-        #affectedBy dependency from VerifyWake to 'OI-2';
         #affectedBy dependency from VerifyWake to 'TBD-17';
-        #affectedBy dependency from VerifyOffCurrent to 'OI-2';
         #affectedBy dependency from VerifyOffCurrent to 'OI-18';
-        #affectedBy dependency from VerifyTachLevelShutoff to 'OI-2';
-        #affectedBy dependency from VerifyFirmwareFaults to 'OI-2';
+        #affectedBy dependency from VerifyFirmwareFaults to 'OI-19';
         #affectedBy dependency from VerifyHousing to 'TBD-11';
 
         #helpsResolve dependency from CheckConstantPower to 'A-1';
         #helpsResolve dependency from CheckTachWire to 'TBD-1';
-        #helpsResolve dependency from CheckTachWire to 'OI-3';
+        #helpsResolve dependency from CheckTachWire to 'OI-19';
+        #helpsResolve dependency from VerifyFirmwareFaults to 'OI-19';
+        #helpsResolve dependency from VerifyOilInput to 'OI-1';
+        #helpsResolve dependency from VerifyTachLevelShutoff to 'OI-2';
         #helpsResolve dependency from CheckTachWire to 'TBD-17';
         #helpsResolve dependency from VerifyOffCurrent to 'OI-18';
         #helpsResolve dependency from CheckSenders to 'OI-1';

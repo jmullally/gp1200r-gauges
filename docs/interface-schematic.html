@@ -1,4 +1,5 @@
 <title>GP1200R Dash Interface</title>
+<meta name="claude:search" content="Circuit schematic and build guide for a digital dash that replaces the gauge cluster on a 2001 Yamaha GP1200R jet ski. It has drawings of each circuit, wiring tables, parts lists, a ski simulator for bench testing and a test plan. Also known as a wiring diagram, interface board or gauge replacement project.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
@@ -116,11 +117,22 @@ td.mono, td .mono { white-space: nowrap; }
   <h1>GP1200R Dash Interface</h1>
   <p class="lede">Perfboard circuit that sits between the ski's original meter harness and the Qualia ESP32-S3. It switches its own power on when you press start, conditions every ski signal down to 3.3&nbsp;V, and draws only microamps when the ski is off.</p>
   <div class="chips">
-    <span class="chip draft">Rev A · draft, not yet built</span>
+    <span class="chip draft">Rev B · draft, not yet built</span>
     <span class="chip">all through-hole</span>
     <span class="chip">source: service manual LIT-18616-02-15, pp. 7-32 to 7-40</span>
   </div>
 </header>
+
+<section>
+  <h2>Changed in Rev B</h2>
+  <ul>
+    <li><b>Tach wake (sheet A):</b> the tach now reaches WAKE through C7, with D9 to ground. Only pulses keep the dash on. In Rev A, a tach line that rested at a steady voltage would have kept it on and drained the battery.</li>
+    <li><b>Oil sensor (sheets D and G):</b> the levels were backwards. 0&nbsp;Ω is full, 100&nbsp;Ω is mid, and 300&nbsp;Ω or an open wire is low.</li>
+    <li><b>R7 (sheet B):</b> 1&nbsp;W instead of ½&nbsp;W.</li>
+    <li><b>J2 (sheet E):</b> a 4-pin connector instead of 2-pin.</li>
+    <li><b>Simulator (sheet G):</b> the tach line now rests low when the engine is stopped, and <code>tachrest 1</code> makes it rest high.</li>
+  </ul>
+</section>
 
 <section>
   <h2>How it fits together</h2>
@@ -141,8 +153,8 @@ td.mono, td .mono { white-space: nowrap; }
     <ol>
       <li><b>Constant power.</b> Unplug the meter's 6-pin connector and measure red (R) to black (B). Expect about 12.5&nbsp;V with the ski off.</li>
       <li><b>Start wire.</b> Measure chocolate (Ch) to B while pressing start, lanyard attached. Expect about 12&nbsp;V while pressed and 0&nbsp;V released. This cranks the engine, so keep it to a couple of seconds, or do it with the ski in the water.</li>
-      <li><b>Tach wire.</b> Measure green (G) to B with the engine idling. Use the flush hose or have the ski in the water. Note both the DC and the AC reading, and the Hz reading if your meter has one. The input is built to cope with anything from about 5 to 40&nbsp;V, but the reading tells us the waveform.</li>
-      <li><b>Senders.</b> Measure fuel (W/L to B) and oil (L to B) resistance and note the tank levels. The manual gives 0–8&nbsp;Ω at one end and about 780&nbsp;Ω at the other. It doesn't say which end is full.</li>
+      <li><b>Tach wire.</b> Measure green (G) to B with the engine idling. Use the flush hose or have the ski in the water. Note both the DC and the AC reading, and the Hz reading if your meter has one. The input is built to cope with anything from about 5 to 40&nbsp;V, but the reading tells us the waveform. Measure it again with the engine off, to see where the line rests.</li>
+      <li><b>Senders.</b> Measure fuel (W/L to B) and oil (L to B) resistance and note the tank levels. Oil should read 0–3&nbsp;Ω when full, about 100&nbsp;Ω in the middle and about 300&nbsp;Ω when low. Fuel runs from 0–8&nbsp;Ω to about 780&nbsp;Ω. The manual's meter checks imply that 0&nbsp;Ω is full, so confirm that here.</li>
       <li><b>Buzzer.</b> Put 12&nbsp;V across it, with the meter in series on its current range. It should sound and draw under 150&nbsp;mA.</li>
     </ol>
   </div>
@@ -150,11 +162,11 @@ td.mono, td .mono { white-space: nowrap; }
 
 <section>
   <h2>Harness connector J1 <span class="tag">Deutsch DT 12-pin</span></h2>
-  <p>Build an adapter harness from the pigtails cut off your dead meter. Each pigtail plugs into the ski's own connectors, and its wires land on J1. A few grounds and the buzzer's + lead are joined inside the adapter, which is how everything fits in 12 pins.</p>
+  <p>Build an adapter harness with new connectors that match the ones on your dead meter. They plug into the ski's own connectors, and the wires land on J1. The old meter's harness stays uncut. A few grounds and the buzzer's + lead are joined inside the adapter, which is how everything fits in 12 pins.</p>
   <div class="tbl"><table>
-    <thead><tr><th>J1</th><th>Net</th><th>Ski wire (pigtail)</th><th>What it carries</th></tr></thead>
+    <thead><tr><th>J1</th><th>Net</th><th>Ski wire and connector</th><th>What it carries</th></tr></thead>
     <tbody>
-      <tr><td class="mono">1</td><td class="mono">+12V</td><td>R, 6-pin natural. Also join buzzer L/R here</td><td>Battery, always on (10&nbsp;A fuse)</td></tr>
+      <tr><td class="mono">1</td><td class="mono">+12V</td><td>R, 6-pin natural. Also join buzzer L/R (black 2-pin) here</td><td>Battery, always on (10&nbsp;A fuse)</td></tr>
       <tr><td class="mono">2</td><td class="mono">GND</td><td>B, 6-pin natural. Also join the B wires from speed, fuel and oil here</td><td>Ground, single star point</td></tr>
       <tr><td class="mono">3</td><td class="mono">CH</td><td>Ch, single-pin</td><td>12&nbsp;V while the start button is held</td></tr>
       <tr><td class="mono">4</td><td class="mono">TACH</td><td>G, 6-pin natural</td><td>Engine-running pulses from the CDI</td></tr>
@@ -164,11 +176,30 @@ td.mono, td .mono { white-space: nowrap; }
       <tr><td class="mono">8</td><td class="mono">SPD+</td><td>R/W, white 3-pin</td><td>10&nbsp;V supply out to the paddle-wheel sensor</td></tr>
       <tr><td class="mono">9</td><td class="mono">SPD</td><td>Y, white 3-pin</td><td>Square wave, 2 pulses per paddle turn</td></tr>
       <tr><td class="mono">10</td><td class="mono">FUEL</td><td>W/L, green 2-pin</td><td>Fuel sender, 0–800&nbsp;Ω to ground</td></tr>
-      <tr><td class="mono">11</td><td class="mono">OIL</td><td>L, white 2-pin</td><td>Oil sensor: 300, 100 or 0&nbsp;Ω to ground</td></tr>
-      <tr><td class="mono">12</td><td class="mono">BUZ−</td><td>L/B, long blue lead</td><td>Buzzer low side, switched by Q4</td></tr>
+      <tr><td class="mono">11</td><td class="mono">OIL</td><td>L, white 2-pin</td><td>Oil sensor: 0&nbsp;Ω full, 100&nbsp;Ω mid, 300&nbsp;Ω low, to ground</td></tr>
+      <tr><td class="mono">12</td><td class="mono">BUZ−</td><td>L/B, black 2-pin</td><td>Buzzer low side, switched by Q4</td></tr>
     </tbody>
   </table></div>
-  <p>Separate small connectors: <b>J2</b> to the two sealed buttons and <b>J3</b> to the water-temperature thermistor (NTC).</p>
+  <p>Separate small connectors: <b>J2</b> (4-pin) to the two sealed buttons and <b>J3</b> to the water-temperature thermistor (NTC).</p>
+  <h3>Matching connectors for the harness</h3>
+  <p>These are Sumitomo MT&nbsp;090 sealed connectors, except possibly the green one. They were identified from photos of a gauge harness, not from markings, so compare them with the plugs on your ski before ordering. The new harness needs the gauge-side half. The ski-side half is for testing the finished harness on the simulator.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Connector</th><th>Carries</th><th>Gauge side is</th><th>Gauge-side half</th><th>Ski-side half</th></tr></thead>
+    <tbody>
+      <tr><td>6-pin natural</td><td>Power, tach, alarms</td><td>Socket</td><td>6180-6181</td><td>6189-6171</td></tr>
+      <tr><td>3-pin white</td><td>Paddle wheel</td><td>Socket</td><td>6180-3241</td><td>6187-3231</td></tr>
+      <tr><td>2-pin white</td><td>Oil sensor</td><td>Socket</td><td>6180-2321</td><td>6187-2311</td></tr>
+      <tr><td>2-pin black</td><td>Buzzer</td><td>Socket</td><td>6180-2322 (6180-2321 in black)</td><td>6187-2311 in black</td></tr>
+      <tr><td>1-pin white</td><td>Start signal</td><td><b>Pin</b></td><td>6187-1171</td><td>6180-1181</td></tr>
+      <tr><td>2-pin green</td><td>Fuel sender</td><td>Socket</td><td>6180-2593? <b>Not confirmed</b></td><td>6187-2583? <b>Not confirmed</b></td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><b>Don't order the green one yet.</b> The photos show it is a socket. The part listed has the right color and pin count, but its openings look I-shaped and the ones in the photo look plain.</li>
+    <li><b>6-pin look-alike:</b> 6180-6771 and 6187-6561 have a latch lever and are not the same connector.</li>
+    <li><b>Terminals and seals:</b> 1500-0110 for sockets, 1500-0105 for pins and wire seal 7160-8234. The gauge side takes 15 sockets, 1 pin and 16 seals. The ski side takes 15 pins, 1 socket and 16 seals. Buy spares. The green connector's terminals also depend on confirming it.</li>
+    <li><b>Wire positions are not known.</b> Before crimping, note which color sits in which hole on your own gauge and ski plugs.</li>
+  </ul>
 </section>
 
 <section>
@@ -176,7 +207,7 @@ td.mono, td .mono { white-space: nowrap; }
   <div class="sheet">
     <svg class="sch" viewBox="0 0 900 430" role="img" aria-label="Power input, latching P-MOSFET switch, wake logic and 5 volt regulator">
       <path class="w" d="M100 80H110M150 80H170M210 80H470M260 80V130M260 170V180M310 80V130M310 170V180M380 80V110M380 150V170M420 80V110M420 150V170M380 170H500M500 120V190M500 230V300M500 265H640V300M500 360V390M640 360V390M710 330H760M730 330V340M730 380V390M530 80H600M750 80H780M675 125V140
-        M120 250H140M180 250H200M240 250H280V330M120 290H140M180 290H200M240 290H280M120 330H140M180 330H200M240 330H470M310 330V340M310 380V390M370 330V340M370 380V390M430 330V340M430 380V390"/>
+        M120 250H140M180 250H200M240 250H280V380M120 290H130M210 290H225M265 290H280M215 290V295M215 335V340M120 380H140M180 380H200M240 380H280M280 330H470M310 330V340M310 380V390M370 330V340M370 380V390M430 330V340M430 380V390"/>
       <use href="#F" transform="translate(110,80)"/>
       <use href="#D" transform="translate(170,80)"/>
       <use href="#Z" transform="translate(260,170) rotate(-90)"/>
@@ -190,8 +221,9 @@ td.mono, td .mono { white-space: nowrap; }
       <use href="#R" transform="translate(670,330)"/>
       <use href="#R" transform="translate(730,340) rotate(90)"/>
       <use href="#R" transform="translate(140,250)"/><use href="#D" transform="translate(200,250)"/>
-      <use href="#R" transform="translate(140,290)"/><use href="#D" transform="translate(200,290)"/>
-      <use href="#R" transform="translate(140,330)"/><use href="#D" transform="translate(200,330)"/>
+      <use href="#R" transform="translate(130,290)"/><use href="#C" transform="translate(170,290)"/><use href="#D" transform="translate(225,290)"/>
+      <use href="#D" transform="translate(215,335) rotate(-90)"/><use href="#gnd" transform="translate(215,340)"/>
+      <use href="#R" transform="translate(140,380)"/><use href="#D" transform="translate(200,380)"/>
       <use href="#Z" transform="translate(310,380) rotate(-90)"/>
       <use href="#CP" transform="translate(370,340) rotate(90)"/>
       <use href="#R" transform="translate(430,340) rotate(90)"/>
@@ -203,7 +235,7 @@ td.mono, td .mono { white-space: nowrap; }
       <g>
         <circle class="dot" cx="260" cy="80" r="3"/><circle class="dot" cx="310" cy="80" r="3"/><circle class="dot" cx="380" cy="80" r="3"/><circle class="dot" cx="420" cy="80" r="3"/>
         <circle class="dot" cx="420" cy="170" r="3"/><circle class="dot" cx="500" cy="170" r="3"/><circle class="dot" cx="500" cy="265" r="3"/><circle class="dot" cx="730" cy="330" r="3"/>
-        <circle class="dot" cx="280" cy="290" r="3"/><circle class="dot" cx="280" cy="330" r="3"/><circle class="dot" cx="310" cy="330" r="3"/><circle class="dot" cx="370" cy="330" r="3"/><circle class="dot" cx="430" cy="330" r="3"/>
+        <circle class="dot" cx="215" cy="290" r="3"/><circle class="dot" cx="280" cy="290" r="3"/><circle class="dot" cx="280" cy="330" r="3"/><circle class="dot" cx="310" cy="330" r="3"/><circle class="dot" cx="370" cy="330" r="3"/><circle class="dot" cx="430" cy="330" r="3"/>
       </g>
       <text class="pwr" x="95" y="84" text-anchor="end">J1-1 +12V</text>
       <text class="lbl" x="95" y="98" text-anchor="end">(R, constant)</text>
@@ -230,10 +262,10 @@ td.mono, td .mono { white-space: nowrap; }
       <text class="lbl" x="540" y="170">V12SW also feeds: input optos, U4 78L10, battery sense</text>
       <text class="net" x="115" y="254" text-anchor="end">J1-3 Ch (start)</text>
       <text class="net" x="115" y="294" text-anchor="end">J1-4 G (tach)</text>
-      <text class="net" x="115" y="334" text-anchor="end">BTN1 (sheet F)</text>
+      <text class="net" x="115" y="384" text-anchor="end">BTN1 (sheet E)</text>
       <text class="lbl" x="160" y="240" text-anchor="middle">10k</text><text class="lbl" x="220" y="240" text-anchor="middle">1N4148</text>
-      <text class="lbl" x="160" y="280" text-anchor="middle">10k</text><text class="lbl" x="220" y="280" text-anchor="middle">1N4148</text>
-      <text class="lbl" x="160" y="320" text-anchor="middle">10k</text><text class="lbl" x="220" y="320" text-anchor="middle">1N4148</text>
+      <text class="lbl" x="150" y="276" text-anchor="middle">10k</text><text class="lbl" x="190" y="276" text-anchor="middle">C7 0.1µF</text><text class="lbl" x="247" y="276" text-anchor="middle">1N4148</text><text class="lbl" x="228" y="320">D9</text>
+      <text class="lbl" x="160" y="370" text-anchor="middle">10k</text><text class="lbl" x="220" y="370" text-anchor="middle">1N4148</text>
       <text class="net" x="452" y="322" text-anchor="end">WAKE</text>
       <text class="lbl" x="310" y="422" text-anchor="middle">D5 12V</text>
       <text class="lbl" x="370" y="422" text-anchor="middle">C2 4.7µF</text>
@@ -248,13 +280,15 @@ td.mono, td .mono { white-space: nowrap; }
         <li>With nothing pressed, R1 holds Q1's gate at source voltage, so Q1 is off. Off-state draw is leakage only (D2, C1, Q1), typically well under 20&nbsp;µA.</li>
         <li>Pressing start puts 12&nbsp;V on Ch. That charges C2 through the wake row and turns Q2 on, which pulls Q1's gate down through R2. The 5&nbsp;V regulator then powers the Qualia.</li>
         <li>C2 and R3 keep Q2 on for about 7&nbsp;s after you let go. The firmware sets <code>HOLD</code> high within about 1&nbsp;s, and Q3 keeps the latch on from then.</li>
-        <li>Tach pulses on G also feed WAKE, so the dash can't turn off while the engine runs, whatever the firmware does.</li>
+        <li>Tach pulses on G also charge WAKE, through C7. Each pulse passes a little charge, so a normal 12&nbsp;V signal keeps the dash on while the engine runs, even if the firmware drops <code>HOLD</code>. A steady voltage passes nothing, so the dash still turns off if G rests high.</li>
+        <li>C7 is small on purpose. One jump from 0 to 14.4&nbsp;V raises WAKE by at most about 0.4&nbsp;V, and Q2 needs at least 0.8&nbsp;V. At idle, a 12&nbsp;V tach signal holds WAKE near 5.7&nbsp;V.</li>
       </ul>
     </div>
     <div>
       <h3>Why these parts</h3>
       <ul>
-        <li>D1 blocks reverse polarity if the battery is hooked up backwards. D2 clamps voltage spikes on the 12&nbsp;V line. D3 protects Q1's gate. D5 caps the WAKE node at 12&nbsp;V.</li>
+        <li>D1 blocks reverse polarity if the battery is hooked up backwards. D2 clamps voltage spikes on the 12&nbsp;V line. D3 protects Q1's gate. D5 caps the WAKE node at 12&nbsp;V. D9 resets C7 between pulses.</li>
+        <li>C7 must be a film or X7R ceramic part rated 100&nbsp;V. Don't use an electrolytic, because its leakage could keep WAKE charged.</li>
         <li>Q3 is a bipolar transistor because a 2N7000 isn't guaranteed to switch on from a 3.3&nbsp;V pin. Q2 sees up to 12&nbsp;V, so a 2N7000 is fine there, and its gate draws no current, which lets C2 hold the charge.</li>
         <li>Q1's gate sees about −11&nbsp;V normally and about −7&nbsp;V while cranking, comfortably above the 4&nbsp;V it needs to switch fully on. U1 keeps running down to about 6&nbsp;V, so it rides through cranking dips.</li>
       </ul>
@@ -294,7 +328,7 @@ td.mono, td .mono { white-space: nowrap; }
       </g>
       <text class="net" x="135" y="84" text-anchor="end">J1-4 G (tach)</text>
       <text class="lbl" x="135" y="98" text-anchor="end">(also → WAKE)</text>
-      <text class="lbl" x="180" y="66" text-anchor="middle">R7 2.2k ½W</text>
+      <text class="lbl" x="180" y="66" text-anchor="middle">R7 2.2k 1W</text>
       <text class="lbl" x="222" y="104" text-anchor="end">D6</text>
       <text class="lbl" x="300" y="58" text-anchor="middle">U2 PC817</text>
       <text class="pwr" x="370" y="24" text-anchor="middle">3V3</text>
@@ -325,9 +359,9 @@ td.mono, td .mono { white-space: nowrap; }
     <div>
       <h3>Tach (G from CDI)</h3>
       <ul>
-        <li>R7 sets the LED current: about 5&nbsp;mA at 12&nbsp;V, and still enough at 5&nbsp;V. At 40&nbsp;V it dissipates 0.7&nbsp;W, which is why it's a ½&nbsp;W part. D6 protects the LED if G turns out to be AC.</li>
+        <li>R7 sets the LED current: about 5&nbsp;mA at 12&nbsp;V. A 5&nbsp;V signal is marginal, so test it on the bench. At a steady 40&nbsp;V it dissipates 0.7&nbsp;W, which is why it's a 1&nbsp;W part. D6 protects the LED if G turns out to be AC.</li>
         <li>The ESP32's hardware pulse counter reads it. We set pulses per revolution in firmware by matching the 1,350&nbsp;rpm idle spec from the manual.</li>
-        <li>If the reading is erratic, raise R7 to 4.7k. If it misses pulses at idle, lower it to 1k.</li>
+        <li>If the reading is erratic, raise R7 to 4.7k. If it misses pulses at idle, lower it to 1k, but only if G stays under about 30&nbsp;V. Above that, a 1k part would exceed 1&nbsp;W.</li>
       </ul>
     </div>
     <div>
@@ -442,7 +476,7 @@ td.mono, td .mono { white-space: nowrap; }
     <thead><tr><th>Channel</th><th>Source</th><th>Expected reading</th><th>Firmware handling</th></tr></thead>
     <tbody>
       <tr><td class="mono">A0</td><td>Fuel sender, 0–800&nbsp;Ω</td><td class="mono">0 – 1.47 V</td><td>Calibrate empty and full, then smooth heavily so the gauge doesn't jump with waves</td></tr>
-      <tr><td class="mono">A1</td><td>Oil sensor, 300 / 100 / 0&nbsp;Ω</td><td class="mono">0.76 / 0.30 / ~0 V</td><td>Decode into three levels. The low level raises the oil warning</td></tr>
+      <tr><td class="mono">A1</td><td>Oil sensor, 0 / 100 / 300&nbsp;Ω / open</td><td class="mono">~0 / 0.30 / 0.76 / 3.3 V</td><td>Decode as full, mid, low. An open wire also counts as low. Low raises the oil warning</td></tr>
       <tr><td class="mono">A2</td><td>Battery through 47k / 10k</td><td class="mono">12.6 V → 2.21 V</td><td>Show volts. Turn off early if the battery is low with the engine stopped</td></tr>
       <tr><td class="mono">A3</td><td>10k NTC (B 3950) on the cooling outlet</td><td class="mono">25 °C 1.65 V · 80 °C ~0.37 V</td><td>Convert with the Steinhart–Hart equation and show °F</td></tr>
     </tbody>
@@ -482,7 +516,7 @@ td.mono, td .mono { white-space: nowrap; }
       <text class="lbl" x="340" y="164">Q4 PN2222A</text>
       <text class="lbl" x="20" y="262">The stock buzzer's + (L/R) joins J1-1 in the adapter harness.</text>
       <text class="lbl" x="20" y="278">Q4 switches its − lead. D8 absorbs the voltage spike if the buzzer has a coil.</text>
-      <text class="big" x="500" y="30">Buttons (J2)</text>
+      <text class="big" x="500" y="30">Buttons (J2, 4-pin)</text>
       <text class="pwr" x="560" y="44" text-anchor="middle">V12P</text>
       <text class="lbl" x="548" y="84" text-anchor="end">BTN1</text>
       <text class="lbl" x="548" y="98" text-anchor="end">mode / wake</text>
@@ -497,6 +531,7 @@ td.mono, td .mono { white-space: nowrap; }
     </svg>
   </div>
   <p>BTN1 switches 12&nbsp;V, so it can wake the dash with the engine off to check fuel, hours or the last ride. BTN2 is a plain 3.3&nbsp;V button. Use sealed IP67 momentary buttons, 16&nbsp;mm stainless or similar.</p>
+  <p><b>J2 pins:</b> 1 is V12P and 2 is the BTN1 signal. 3 is the BTN2 signal and 4 is GND.</p>
 </section>
 
 <section>
@@ -579,16 +614,18 @@ td.mono, td .mono { white-space: nowrap; }
       <tr><td class="mono">1 / 1 / 1</td><td>2N7000 · 2N3904 · PN2222A</td><td>Q2 · Q3 · Q4</td></tr>
       <tr><td class="mono">1 / 1</td><td>1N5822 Schottky · P6KE20A TVS</td><td>D1 · D2</td></tr>
       <tr><td class="mono">1 / 1</td><td>1N4744A 15&nbsp;V zener · 1N4742A 12&nbsp;V zener</td><td>D3 · D5</td></tr>
-      <tr><td class="mono">11</td><td>1N4148 (buy a 25-pack)</td><td>wake ×3, D6, D7, inputs ×5, D8</td></tr>
+      <tr><td class="mono">12</td><td>1N4148 (buy a 25-pack)</td><td>wake ×3, D6, D7, D9, inputs ×5, D8</td></tr>
       <tr><td class="mono">15</td><td>10k ¼&nbsp;W (2 of them 1%)</td><td>R2, wake ×3, R5, pull-ups ×5, buttons ×2, MCP reset, NTC, battery divider</td></tr>
       <tr><td class="mono">8</td><td>1k ¼&nbsp;W (2 of them 1%)</td><td>R10, fuel and oil pull-ups, ADC series ×4, Q4 base</td></tr>
       <tr><td class="mono">7</td><td>4.7k ¼&nbsp;W</td><td>R8, R11, input series ×5</td></tr>
-      <tr><td class="mono">1 / 1</td><td>2.2k ¼&nbsp;W · 2.2k ½&nbsp;W</td><td>R9 · R7</td></tr>
+      <tr><td class="mono">1 / 1</td><td>2.2k ¼&nbsp;W · 2.2k 1&nbsp;W</td><td>R9 · R7</td></tr>
       <tr><td class="mono">3 / 1 / 1</td><td>100k · 47k 1% · 1M</td><td>R1, R6, Q4 pull-down · battery divider · R3</td></tr>
       <tr><td class="mono">1 / 1</td><td>100&nbsp;µF 35&nbsp;V · 4.7&nbsp;µF 25&nbsp;V electrolytic</td><td>C1 · C2</td></tr>
       <tr><td class="mono">8 / 2 / 1</td><td>100&nbsp;nF · 1&nbsp;nF · 0.33&nbsp;µF ceramic</td><td>C5, ADC ×4, U5, U7, BTN2 · C3, C6 · C4</td></tr>
+      <tr><td class="mono">1</td><td>0.1&nbsp;µF 100&nbsp;V film or X7R ceramic</td><td>C7, tach to WAKE</td></tr>
       <tr><td class="mono">1</td><td>Inline blade fuse holder + 2&nbsp;A fuse</td><td>F1</td></tr>
-      <tr><td class="mono">1 set</td><td>Deutsch DT 12-pin plug and receptacle, plus DT 2-pin ×2</td><td>J1, J2, J3</td></tr>
+      <tr><td class="mono">1 set</td><td>Deutsch DT 12-pin plug and receptacle, plus a DT 4-pin and a DT 2-pin set</td><td>J1 · J2 · J3</td></tr>
+      <tr><td class="mono">1 set</td><td>Sumitomo MT&nbsp;090 connectors, terminals and seals (listed under J1)</td><td>adapter harness</td></tr>
       <tr><td class="mono">1</td><td>10k B3950 NTC probe, sealed</td><td>water temperature</td></tr>
       <tr><td class="mono">2</td><td>16&nbsp;mm IP67 momentary buttons</td><td>BTN1, BTN2</td></tr>
       <tr><td class="mono">—</td><td>Perfboard about 70 × 90&nbsp;mm, JST-SH/STEMMA QT cables and one pigtail, power-only USB-C plug pigtail</td><td></td></tr>
@@ -599,7 +636,7 @@ td.mono, td .mono { white-space: nowrap; }
 <section>
   <h2>Build and bring-up order</h2>
   <ol>
-    <li><b>Sheet A only.</b> Power it from the ski battery or a 12&nbsp;V supply, and check the off-state current on the µA range (expect under 20&nbsp;µA). Briefly touch the Ch input to 12&nbsp;V: U1 should output 5&nbsp;V for about 7&nbsp;s, then turn off.</li>
+    <li><b>Sheet A only.</b> Power it from the ski battery or a 12&nbsp;V supply, and check the off-state current on the µA range (expect under 20&nbsp;µA). Briefly touch the Ch input to 12&nbsp;V: U1 should output 5&nbsp;V for about 7&nbsp;s, then turn off. Then hold J1-4 at 12&nbsp;V: U1 should stay off.</li>
     <li><b>Add the Qualia</b> with a test sketch that sets <code>HOLD</code> high. It should stay on until the sketch drops HOLD.</li>
     <li><b>Add sheets B to E one at a time.</b> Test each input with the ski simulator (sheet G), following the bench test plan below.</li>
     <li><b>On the ski</b>, plug in the adapter harness, and check idle rpm, the paddle reading and the fuel reading.</li>
@@ -616,7 +653,7 @@ td.mono, td .mono { white-space: nowrap; }
       <path class="w" d="M190 100H300M190 140H300M190 180H300M190 220H300M190 260H300M190 300H300M115 330V345M390 70V40M360 340V350
         M420 100H760M420 140H760M420 180H760M420 220H760M420 260H760M420 300H460V405M460 435V450M500 90V100M500 50V36
         M535 420H560M600 420H760M545 420V470H560M600 470H615V420
-        M120 380H150M190 380H210V390M120 450H140M182 426H190M182 450H190M182 474H250M230 426H250M230 450H250M250 426V490
+        M120 380H150M190 380H210V390M120 450H140M182 426H250M182 450H190M182 474H190M230 474H250M230 450H250M250 426V490
         M705 470H731M759 470H780"/>
       <rect class="box" x="40" y="60" width="150" height="270" rx="2"/>
       <rect class="box" x="300" y="70" width="120" height="270" rx="2"/>
@@ -625,7 +662,7 @@ td.mono, td .mono { white-space: nowrap; }
       <use href="#sw" transform="translate(560,420)"/>
       <use href="#sw" transform="translate(560,470)"/>
       <use href="#R" transform="translate(150,380)"/>
-      <use href="#R" transform="translate(190,426)"/>
+      <use href="#R" transform="translate(190,474)"/>
       <use href="#R" transform="translate(190,450)"/>
       <use href="#gnd" transform="translate(115,345)"/><use href="#gnd" transform="translate(360,350)"/>
       <use href="#gnd" transform="translate(210,390)"/><use href="#gnd" transform="translate(250,490)"/>
@@ -676,9 +713,9 @@ td.mono, td .mono { white-space: nowrap; }
       <text class="net" x="115" y="384" text-anchor="end">J1-10 FUEL</text>
       <text class="lbl" x="222" y="384">VR1 1k pot</text>
       <text class="net" x="115" y="454" text-anchor="end">J1-11 OIL</text>
-      <text class="lbl" x="262" y="430">300 Ω (full)</text>
+      <text class="lbl" x="262" y="430">0 Ω (full)</text>
       <text class="lbl" x="262" y="454">100 Ω</text>
-      <text class="lbl" x="262" y="478">0 Ω (low)</text>
+      <text class="lbl" x="262" y="478">300 Ω (low)</text>
       <text class="lbl" x="150" y="500" text-anchor="middle">SW2 oil level</text>
       <text class="pwr" x="700" y="474" text-anchor="end">+12V</text>
       <text class="big" x="745" y="474" text-anchor="middle">BZ</text>
@@ -691,7 +728,7 @@ td.mono, td .mono { white-space: nowrap; }
     <div>
       <h3>What each output imitates</h3>
       <ul>
-        <li><b>TACH:</b> a square wave through R1 to 12&nbsp;V. Move JP1 to the DevKit's 5&nbsp;V to check that the dash still counts a weak signal.</li>
+        <li><b>TACH:</b> a square wave through R1 to 12&nbsp;V. With the engine stopped the line rests low. Send <code>tachrest 1</code> to make it rest high, because we don't yet know which the real CDI does. Move JP1 to the DevKit's 5&nbsp;V to check that the dash still counts a weak signal.</li>
         <li><b>SPD:</b> the output pulls J1-9 to ground, and the dash's own R9 pulls it up. That's how an open-collector paddle sensor behaves, and it also tests U4's 10&nbsp;V supply.</li>
         <li><b>OH1, OH2, EXH:</b> pulled to ground when active, the same as the CDI.</li>
         <li><b>Start:</b> K1 puts 12&nbsp;V on Ch for a scripted press. The relay coil's spike is absorbed by the ULN2003A's built-in diode, through COM. SW1 is the manual start button.</li>
@@ -702,7 +739,7 @@ td.mono, td .mono { white-space: nowrap; }
       <h3>Driving it</h3>
       <ul>
         <li><b>Phone or laptop:</b> join Wi-Fi <code>GP1200R-SIM</code> (password <code>jetski123</code>) and open <code>192.168.4.1</code>. You get rpm and mph sliders, warning toggles, a start button and the scenarios.</li>
-        <li><b>Serial monitor (115200 baud):</b> commands like <code>rpm 3000</code>, <code>mph 40</code>, <code>oh2 1</code>, <code>start</code>, <code>run ride</code>, <code>off</code>, <code>help</code>.</li>
+        <li><b>Serial monitor (115200 baud):</b> commands like <code>rpm 3000</code>, <code>mph 40</code>, <code>oh2 1</code>, <code>start</code>, <code>tachrest 1</code>, <code>run ride</code>, <code>off</code>, <code>help</code>.</li>
         <li><b>Scenarios:</b>
           <ul>
             <li><code>ride</code>: start, idle, 52&nbsp;mph cruise, lanyard off</li>
@@ -744,6 +781,7 @@ td.mono, td .mono { white-space: nowrap; }
       <tr><td>Power</td><td>Dash off, supply at 12.6&nbsp;V, multimeter on µA in series</td><td>Under 20&nbsp;µA</td></tr>
       <tr><td>Power</td><td>Simulator <code>start</code>, then BTN1, each from off</td><td>5&nbsp;V within 0.5&nbsp;s; Qualia boots and holds itself on</td></tr>
       <tr><td>Power</td><td><code>run ride</code> through to lanyard off</td><td>Shows the ride summary, turns off about 60&nbsp;s later, back under 20&nbsp;µA</td></tr>
+      <tr><td>Power</td><td>Repeat <code>run ride</code> with <code>tachrest 1</code>, so the tach line rests high after the engine stops</td><td>Still turns off about 60&nbsp;s later and stays off</td></tr>
       <tr><td>Power</td><td>Hold start and drop the supply to 7&nbsp;V for 2&nbsp;s (a cranking dip)</td><td>No reset, or a clean recovery with nothing lost</td></tr>
       <tr><td>Power</td><td>Supply at 16&nbsp;V for a few minutes</td><td>Works normally, nothing gets warm</td></tr>
       <tr><td>Power</td><td>Reverse the leads with the current limit at 100&nbsp;mA</td><td>Draws nothing. Works again when connected the right way</td></tr>
@@ -751,7 +789,7 @@ td.mono, td .mono { white-space: nowrap; }
       <tr><td>Paddle</td><td><code>mph</code> 5, 20, 50, 70</td><td>Matches the simulator</td></tr>
       <tr><td>Warnings</td><td><code>run alarms</code>, then toggle each warning with the engine off</td><td>Correct icon and beep pattern; ignored while rpm is 0</td></tr>
       <tr><td>Fuel</td><td>Set VR1 to 0, 400 and 780&nbsp;Ω (check with the multimeter)</td><td>The gauge follows it smoothly. Store the empty and full points</td></tr>
-      <tr><td>Oil</td><td>SW2 through all three positions</td><td>Full, mid and low; low raises the oil warning</td></tr>
+      <tr><td>Oil</td><td>SW2 at 0, 100 and 300&nbsp;Ω, then with the oil wire unplugged</td><td>Full, mid, low, low. Low raises the oil warning</td></tr>
       <tr><td>Battery</td><td>Supply at 11.5, 12.6 and 14.4&nbsp;V</td><td>Within 0.1&nbsp;V of the multimeter</td></tr>
       <tr><td>Water temp</td><td>NTC probe in ice water, then in boiling water</td><td>32&nbsp;°F and about 211&nbsp;°F, within 3&nbsp;°F</td></tr>
       <tr><td>Memory</td><td>Cut power in the middle of <code>run ride</code></td><td>Hours, odometer and trip survive</td></tr>
@@ -766,12 +804,12 @@ td.mono, td .mono { white-space: nowrap; }
 <section>
   <h2>Saved for spring</h2>
   <ul>
-    <li>Five multimeter checks on the real harness (at the top of this page), especially the G tach waveform.</li>
+    <li>Five multimeter checks on the real harness (at the top of this page), especially the G tach waveform and where it rests with the engine off.</li>
     <li>Set the real tach pulses per turn by matching the 1,350&nbsp;rpm idle spec.</li>
     <li>Confirm which end of the fuel range is full, and calibrate it.</li>
     <li>Check that the CDI's Gy lines behave as expected, and that the stock buzzer works with the new driver.</li>
     <li>Let the paddle-wheel factor learn from GPS on a few straight runs.</li>
-    <li>Check for electrical noise from the ignition at high rpm, check how the harness pigtails fit, and do the first ride with the old meter's pigtails kept as a fallback.</li>
+    <li>Check for electrical noise from the ignition at high rpm, check how the new harness connectors fit, and keep the old meter's uncut harness as a fallback for the first ride.</li>
   </ul>
 </section>
 

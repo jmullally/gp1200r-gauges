@@ -316,9 +316,9 @@ package DashBehavior {
             doc /* Typical gate threshold of Q2; 0.8 to 3.0 V across parts. */
             @ValueStatus { kind = ValueStatusKind::datasheet; specRef = "AN-1"; }
         }
-        attribute tachWakeLevel : ElectricPotentialDifferenceValue default 2.7 [V] {
-            doc /* Tach line level that turns Q2 on: 2.1 V threshold plus 0.6 V diode drop. Across
-                 * parts, about 1.4 to 3.6 V. A steady level above this also wakes the dash (OI-2). */
+        attribute tachWakeLevel : ElectricPotentialDifferenceValue default 3.6 [V] {
+            doc /* Pulse swing that holds a typical Q2 on at idle speed, 67.5 Hz. A worst-case Q2
+                 * needs about 4.6 V (OI-19). A steady level has no effect, because C7 blocks it. */
             @ValueStatus { kind = ValueStatusKind::calculated; specRef = "AN-9"; }
         }
 
@@ -342,7 +342,7 @@ package DashBehavior {
                 doc /* The time covers a wrong pulses-per-rev setting, which could make idle read low. */
             }
         attribute supplyPresent : Boolean = batteryPower.voltage > 0 [V];
-        attribute tachDrivesWake : Boolean = tachPulses.amplitude >= tachWakeLevel;
+        attribute tachDrivesWake : Boolean = tachPulses.frequency > 0 [Hz] and tachPulses.amplitude >= tachWakeLevel;
         attribute wakeDischarged : Boolean = wakeVoltage < wakeThreshold;
         attribute batteryLow : Boolean = batteryVoltage < lowBatteryThreshold;
 
@@ -439,7 +439,7 @@ package DashBehavior {
 
         // From shuttingDown
         transition T13 first shuttingDown accept when wakeDischarged if not holdCommand.isHigh then off {
-            doc /* Never fires while a steady tach level keeps WAKE charged (OI-2). */
+            doc /* A steady tach level does not delay this, because C7 blocks it (AN-9). */
         }
         transition T14 first shuttingDown
             accept when startSignal.isActive or tachDrivesWake then waking {

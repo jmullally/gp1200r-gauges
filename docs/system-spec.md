@@ -18,7 +18,7 @@ Draft 1, 2026-12-29. Input for the SysML v2 model. The names in section 5 are a 
 | DER | Derived here by analysis (section 7) |
 | PROP | Proposed here. Not in any source; needs owner agreement (section 9) |
 
-**Read first:** three open items affect whether the design as drawn works. OI-1 (oil level decode is reversed), OI-2 (the latch can stay on forever if the tach line rests high, and the simulator does exactly that) and OI-3 (R7 is over its power rating at 40 V).
+**Read first:** schematic Rev B corrected four faults found while writing this spec: OI-1 (oil levels reversed), OI-2 (a steady tach voltage kept the dash on), OI-3 (R7 under-rated) and OI-5 (J2 too small). The corrections are calculated, not yet tested on hardware. VB-11 and VB-21 test the first two.
 
 ---
 
@@ -76,7 +76,7 @@ State machine `DashModes`. Alerts run in a parallel region, `AlertStates`, becau
 |---|---|---|---|---|
 | T1 | `off` | `waking` | Start wire goes to 12 V | 5 V within 0.5 s (SCH-BENCH) |
 | T2 | `off` | `waking` | BTN1 pressed | 5 V within 0.5 s (SCH-BENCH) |
-| T3 | `off` | `waking` | Tach line drives WAKE | As T1 |
+| T3 | `off` | `waking` | Tach pulses drive WAKE | Slower than T1, because each pulse adds only a little charge (AN-9) |
 | T4 | `waking` | `running` | HOLD high and engine started | HOLD within about 1 s |
 | T5 | `waking` | `buttonWake` | HOLD high and engine not started | HOLD within about 1 s |
 | T6 | `waking` | `off` | HOLD never raised | About 7 s after the wake input is released (6.2 to 7.9 s expected, see AN-1) |
@@ -135,7 +135,7 @@ Priority: M = must, S = should, C = could. Method: T = test, D = demonstration, 
 | PWR-5 | EngineKeepsPower | The dash shall stay powered while tach pulses are present, regardless of the state of HOLD. | A firmware fault must not blank the dash underway | SCH-A | M | T | B |
 | PWR-6 | AfterRideShutoff | The dash shall switch off its 5 V rail 60 s ±10 s (tolerance P) after the engine stops. | Shows the summary, then stops drawing current | SCH-BENCH | M | T | B, K |
 | PWR-7 | OffStateCurrent | The dash shall draw less than 20 µA from a 12.6 V supply when off. | No parasitic drain | OWN, SCH-A, SCH-BENCH | M | T | B, K |
-| PWR-8 | ShutoffAnyTachLevel | The dash shall switch off as in PWR-6 with the tach line resting at any steady voltage from 0 V to 14.4 V (P). | The resting level of G is unknown. The stock display turns itself off after 30 s with G held at 12 V (MAN p.7-36, 7-37), so a high level at rest is plausible. **Current design does not comply: OI-2** | OWN, DER AN-9 | M | T | B, K |
+| PWR-8 | ShutoffAnyTachLevel | The dash shall switch off as in PWR-6 with the tach line resting at any steady voltage from 0 V to 14.4 V (P). | The resting level of G is unknown. The stock display turns itself off after 30 s with G held at 12 V (MAN p.7-36, 7-37), so a high level at rest is plausible. C7 blocks steady voltage (AN-9) | OWN, DER AN-9 | M | T | B, K |
 | PWR-9 | SupplyRange | The dash shall operate normally with a supply of 11.5 V to 16 V. | Resting battery to over-charge | SCH-BENCH | M | T | B |
 | PWR-10 | CrankingDip | The dash shall survive a supply dip to 7 V lasting 2 s, either without resetting or by recovering with no loss of stored data. | Engine cranking | SCH-A, SCH-BENCH | M | T, A | B |
 | PWR-11 | ReversePolarity | The dash shall draw no more than 1 mA (P) from a reversed 12 V supply and work normally once it is corrected. | Miswired battery. Source says "draws nothing"; see OI-7 | SCH-A, SCH-BENCH | M | T | B |
@@ -158,7 +158,7 @@ Priority: M = must, S = should, C = could. Method: T = test, D = demonstration, 
 | SNS-7 | GpsSpeed | The dash shall measure speed over ground from GPS within 2 mph (P) of a reference at steady speed. | GPS is the chosen speed source | OWN, SCH-BENCH | M | T | B, K |
 | SNS-8 | FuelLevel | The dash shall convert fuel sender resistance from 0 Ω to 803 Ω into a fuel level within 10 % of full (P) of a straight line between stored empty and full points. | Matches the stock sender. 0 Ω is full, see AN-3 | SCH-D, MAN p.7-34, 7-36 | M | T | B, K |
 | SNS-9 | FuelSmoothing | The dash shall smooth the fuel reading so that the displayed level does not follow wave motion. | Slosh. Time constant TBD-7 | SCH-D | S | T, D | B, K |
-| SNS-10 | OilLevelDecode | The dash shall decode the oil sensor as full at 0 to 3 Ω, mid at about 100 Ω and low at about 300 Ω. | Follows the manual. **Reverses the schematic: OI-1** | MAN p.7-33, 7-37 | M | T | B, K |
+| SNS-10 | OilLevelDecode | The dash shall decode the oil sensor as full at 0 to 3 Ω, mid at about 100 Ω and low at about 300 Ω. | Follows the manual | MAN p.7-33, 7-37 | M | T | B, K |
 | SNS-11 | OilSensorOpenIsLow | The dash shall treat an open oil sensor circuit as low oil. | Fail-safe, and how the stock meter behaves | MAN p.7-37 | M | T | B |
 | SNS-12 | BatteryVoltage | The dash shall measure battery voltage within 0.1 V of a multimeter at 11.5, 12.6 and 14.4 V. | Needs calibration, see AN-4 | SCH-BENCH | M | T | B |
 | SNS-13 | WaterTemperature | The dash shall measure cooling-water temperature within 3 °F in ice water and in boiling water (about 211 °F). | Added sensor, not on the stock ski | SCH-D, SCH-BENCH | S | T | B |
@@ -307,9 +307,10 @@ Priority: M = must, S = should, C = could. Method: T = test, D = demonstration, 
 | `wakeCapacitor` | `Capacitor` | C2 | 4.7 µF 25 V | `powerSection` | Stores wake charge |
 | `wakeBleed` | `Resistor` | R3 | 1 MΩ | `powerSection` | Sets wake hold time |
 | `wakeClamp` | `ZenerDiode` | D5 | 1N4742A, 12 V | `powerSection` | Caps WAKE |
+| `tachWake` | `TachWakeInput` | C7, D9 | 0.1 µF 100 V film or X7R; 1N4148 | `powerSection` | Lets tach pulses, but not a steady level, charge WAKE |
 | `regulator5V` | `StepDownRegulator` | U1 | Pololu D36V28F5, 5 V 3.2 A | `powerSection` | Powers the Qualia |
 | `pulseSection` | `PulseInputSection` | sheet B | | `interfaceBoard` | Tach and paddle inputs |
-| `tachResistor` | `Resistor` | R7 | 2.2 kΩ ½ W | `pulseSection` | Limits tach LED current |
+| `tachResistor` | `Resistor` | R7 | 2.2 kΩ 1 W | `pulseSection` | Limits tach LED current |
 | `tachOpto` | `Optocoupler` | U2 | PC817 | `pulseSection` | Isolates tach |
 | `paddleOpto` | `Optocoupler` | U3 | PC817 | `pulseSection` | Isolates paddle |
 | `sensorSupply` | `LinearRegulator` | U4 | 78L10, 10 V | `pulseSection` | Powers the paddle sensor |
@@ -337,7 +338,7 @@ Priority: M = must, S = should, C = could. Method: T = test, D = demonstration, 
 | `startRelay` | `StartRelay` | K1 | Puts 12 V on Ch |
 | `manualStartButton` | `PushButton` | SW1 | Manual start |
 | `fuelPot` | `FuelPot` | VR1 | 1 kΩ, stands in for the fuel sender |
-| `oilSelector` | `OilSelector` | SW2 | 300, 100 or 0 Ω |
+| `oilSelector` | `OilSelector` | SW2 | 0 Ω full, 100 Ω mid or 300 Ω low |
 | `tachLevelJumper` | `TachLevelJumper` | JP1 | Tach pull-up to 12 V or 5 V |
 | `simBuzzer` | `SimBuzzer` | BZ1 | Stands in for the stock buzzer |
 
@@ -421,6 +422,7 @@ In `benchContext`, `skiSimulator` offers the same ski-side ports, so the same in
 - `Terminal` is one electrical terminal, and `PressPort` is the face of one button.
 - The paddle, fuel, oil, probe, 5 V and I2C ports also carry `groundReturn`, and J3 is `ProbeConnector`.
 - Links inside the dash have their own definitions: `Power5VInterface`, `HoldInterface`, `LogicPulseInterface`, `BuzzerCommandInterface`, `I2cInterface`, `SwitchedPowerInterface`, `DisplayDataInterface` and `ProbeInterface`.
+- `TachWakeInput` couples the tach to WAKE through C7 and D9. The start and BTN1 inputs use the plain `WakeInput`.
 - `benchContext` links the simulator to the dash's boundary ports, as on the ski. Physically it plugs straight into J1, and the adapter harness is not fitted.
 
 ### 5.9 Software functions (performed by `dashFirmware`)
@@ -465,12 +467,12 @@ All are planned. Usage name on the left, action definition on the right.
 | 8 | SPD+ | R/W, white 3-pin | 10 V out to paddle sensor |
 | 9 | SPD | Y, white 3-pin | Square wave, 2 pulses per turn |
 | 10 | FUEL | W/L, green 2-pin | Fuel sender, 0 to 800 Ω to ground |
-| 11 | OIL | L, white 2-pin | Oil sensor, 300, 100 or 0 Ω to ground |
+| 11 | OIL | L, white 2-pin | Oil sensor, 0 Ω full, 100 Ω mid or 300 Ω low, to ground |
 | 12 | BUZ− | L/B, buzzer lead | Buzzer low side, switched by Q4 |
 
 Colors change across some connectors (MAN p.7-32). On the ski's side the 6-pin supply wire is R/W, not R; the paddle sensor's own leads are R/Y, Y and B/Y; the buzzer's are R and B.
 
-J2 carries the two buttons (V12P and BTN1 signal; BTN2 signal and GND). J3 carries the two probe wires. See OI-5 for the J2 pin count.
+J2 carries the two buttons (V12P and BTN1 signal; BTN2 signal and GND). J2 is a 4-pin connector: 1 V12P, 2 BTN1, 3 BTN2, 4 GND. J3 carries the two probe wires.
 
 ### 6.2 Qualia pins
 
@@ -505,7 +507,7 @@ No address conflicts. The Qualia supplies the pull-ups; add no others.
 | `ain2` | V12SW | 47k / 10k | V12SW ÷ 5.7 |
 | `ain3` | Water probe | 10k to 3V3 | 1.65 V at 25 °C, 0.37 V at 80 °C |
 
-Each channel has 1 kΩ in series and 100 nF to ground. The full/low meanings follow the manual, not the schematic (OI-1).
+Each channel has 1 kΩ in series and 100 nF to ground. The full/low meanings follow the manual.
 
 ### 6.5 Expander channels (`ioExpander`, active low)
 
@@ -528,11 +530,11 @@ Sumitomo MT .090 (2.3 mm) sealed. Identified by comparing photos of the stock me
 | `mainConnector` | Natural, 6-way | R, B, G, Gy/B, Gy/R, Gy/Y | 6180-6181, socket | 6189-6171 |
 | `startConnector` | White, 1-way | Ch | 6187-1171, pin | 6180-1181 |
 | `paddleConnector` | White, 3-way | R/W, Y, B | 6180-3241, socket | 6187-3231 |
-| `fuelConnector` | Green, 2-way | W/L, B | **Undecided:** 6187-2581 (pin) or 6180-2591 (socket) | The other one |
+| `fuelConnector` | Green, 2-way | W/L, B | Socket. 6180-2593 proposed, **not confirmed** | 6187-2583 proposed, **not confirmed** |
 | `oilConnector` | White, 2-way | L, B | 6180-2321, socket | 6187-2311 |
 | `buzzerConnector` | Black, 2-way | L/R, L/B | 6180-2322, socket | 6187-2311 in black |
 
-Cavity positions are not known (TBD-16).
+Terminals are 1500-0110 (socket) and 1500-0105 (pin), with wire seal 7160-8234; the green connector's depend on confirming it. Its proposed part matches in color and ways, but its openings look different from the photo. Cavity positions are not known (TBD-16).
 
 ---
 
@@ -544,13 +546,13 @@ All values were recomputed for this spec. Component figures marked † are gener
 |---|---|---|
 | AN-1 | `WakeHoldTime` | Yes, "about 7 s" is within range |
 | AN-2 | `PulseFrequency` | Not stated in source |
-| AN-3 | `PullupVoltage` | Voltages yes; **oil meaning no (OI-1)** |
+| AN-3 | `PullupVoltage` | Yes, since Rev B |
 | AN-4 | `BatterySense` | Divider yes; **diode drop omitted (OI-4)** |
 | AN-5 | `ThermistorVoltage` | Yes |
-| AN-6 | `TachResistorPower` | Value yes; **conclusion no (OI-3)** |
+| AN-6 | `TachResistorPower` | Yes, since Rev B |
 | AN-7 | `OffStateDrain` | Consistent |
 | AN-8 | `GateVoltage` | Yes |
-| AN-9 | `TachLineRestLevel` | **No: latch stays on (OI-2)** |
+| AN-9 | `TachLineRestLevel` | Yes, since Rev B. Weak tach signals are marginal (OI-19) |
 | AN-10 | `BuzzerBaseDrive` | Marginal at 150 mA (OI-8) |
 | AN-11 | `SoakCycleMargin` | Yes |
 
@@ -565,7 +567,7 @@ All values were recomputed for this spec. Component figures marked † are gener
 
 Worst case with C2 20 % low, Vth 3.0 V and 5 µA zener leakage†: 2.7 s at 12 V and 2.6 s at 11.5 V. Firmware needs up to 1.5 s from the press (0.5 s for 5 V plus the 1 s HOLD deadline), so the margin is about 1 s.
 
-The press must also be long enough to charge C2. A 0.1 s press at 11.5 V still gives 2.4 s in the worst case, and a 0.05 s press gives 1.8 s. If the start wire sags to 7 V when released, the worst case is 1.3 s, less than the 1.5 s needed. Tach pulses hold the latch while the engine cranks or runs, so this matters only if they are weak too.
+The press must also be long enough to charge C2. A 0.1 s press at 11.5 V still gives 2.4 s in the worst case, and a 0.05 s press gives 1.8 s. If the start wire sags to 7 V when released, the worst case is 1.3 s, less than the 1.5 s needed. Tach pulses add only a little charge while cranking, so do not count on them here. The firmware should raise HOLD as the first step of its startup, well before the 1 s deadline.
 
 **AN-2 PulseFrequency.** `f = rpm * pulsesPerRev / 60`.
 
@@ -591,7 +593,7 @@ Paddle on the simulator: 2 Hz per mph (placeholder), so 140 Hz at 70 mph. The si
 
 *Fuel direction:* the schematic says the manual does not state which end is full. It can be worked out. The meter check on p.7-36 reads full with the sender input shorted and warns of low fuel with it open. The drawing on p.7-34 agrees: about 780 Ω with the float at the far end from the mounting flange. So **0 Ω is full and about 780 Ω is empty**. Confirm on the ski (VS-7).
 
-*Oil direction:* p.7-33 shows about 300 Ω with both floats at the bottom and about 0 Ω with both raised. The p.7-37 check warns of low oil when the input is open. So **0 Ω is full and 300 Ω is low**, the opposite of the schematic and simulator.
+*Oil direction:* p.7-33 shows about 300 Ω with both floats at the bottom and about 0 Ω with both raised. The p.7-37 check warns of low oil when the input is open. So **0 Ω is full and 300 Ω is low**. Schematic Rev A had these reversed.
 
 **AN-4 BatterySense.** `Vain2 = V12SW / 5.7`, where `V12SW = Vbattery − V(D1) − V(Q1)`.
 
@@ -618,10 +620,11 @@ Two 1 % resistors alone allow about ±0.21 V error at 12.6 V, and the uncorrecte
 |---|---|---|
 | 5 V | 1.7 mA | 0.007 W |
 | 12 V | 4.9 mA | 0.053 W |
-| 34.4 V | 15.1 mA | 0.50 W (the rating) |
+| 34.4 V | 15.1 mA | 0.50 W |
 | 40 V | 17.6 mA | 0.68 W |
+| 48.1 V | 21.3 mA | 1.00 W (the rating) |
 
-A 0 to 40 V pulse at 50 % duty averages 0.34 W, which is fine. A steady 40 V, or ±40 V AC, exceeds ½ W.
+A 0 to 40 V pulse at 50 % duty averages 0.34 W, and a steady 40 V, or ±40 V AC, gives 0.68 W. Both are within the 1 W rating.
 
 *Weak-signal case:* on the simulator's 5 V setting, R1 (1 kΩ) is in series, so LED current is only `(5 − 1.2) / 3200 = 1.2 mA`. The output needs `(3.3 − 0.2) / 4700 = 0.66 mA`, a transfer ratio of at least 56 %. The PC817 guarantees 50 % at 5 mA† and less at low current, so this case is marginal (OI-9).
 
@@ -629,14 +632,33 @@ A 0 to 40 V pulse at 50 % duty averages 0.34 W, which is fine. A steady 40 V, or
 
 **AN-8 GateVoltage.** `Vgs = −(Vbattery − 0.4) * R1 / (R1 + R2)` with R1 = 100 kΩ, R2 = 10 kΩ. At 12.6 V: −11.1 V. At 16 V: −14.2 V, inside the 15 V clamp. At the 7 V test dip: −6.0 V. The source's −7 V cranking figure matches a battery at 8.1 V. All exceed the 4 V maximum threshold. At the 7 V dip U1 sees about 6.6 V against its stated limit of about 6 V, a margin of 0.6 V.
 
-**AN-9 TachLineRestLevel.** If the tach line rests at a steady `Vrest`, WAKE settles near `(Vrest − 0.6) * R3 / (R3 + 10 kΩ)`, up to the 12 V clamp. Q2 stays on whenever that exceeds its threshold, so any resting level above roughly 1.4 to 3.6 V keeps the dash on forever.
+**AN-9 TachLineRestLevel.** The tach reaches WAKE through 10 kΩ, C7 (0.1 µF) and a diode, with D9 from C7 to ground. C7 blocks steady voltage, so only two things matter.
 
-- *Simulator:* when stopped, the firmware turns the ULN2003A output off, so R1 pulls the line up (SIM, `setPulse()`). With U2 loading it, the line rests near 8.6 V on the 12 V setting and 3.8 V on the 5 V setting. WAKE is about 7.9 V or 3.2 V, both above even the 3.0 V maximum threshold. **The dash will not turn off.**
-- *Real CDI:* resting level unknown. If it is high, the same fault would drain the battery.
+*A single jump to a steady level* adds `(Vrest − 0.6) * C7 / (C7 + C2)` to WAKE, which then drains through R3. Q2 needs at least 0.8 V†.
+
+| Jump from 0 V to | Nominal parts | C7 10 % high, C2 20 % low |
+|---|---|---|
+| 14.4 V | 0.29 V | 0.39 V |
+| 40 V | 0.82 V | 1.12 V |
+
+So no level up to 14.4 V wakes the dash or keeps it on. A jump to 40 V could switch it on for a second or two at most.
+
+*Pulses* hold WAKE near `(Vswing − 1.2) * f * C7 * R3 / (1 + f * C7 * R3)`. Q2 needs 3.0 V at worst and 2.1 V typically†. The ULN2003A pulls the line down to about 0.9 V†. All rows are at idle, 1,350 rpm.
+
+| Signal | Swing | WAKE |
+|---|---|---|
+| Simulator at 12 V, 3 pulses per rev | 7.7 V | 5.7 V |
+| Simulator at 12 V, 1 pulse per rev | 7.7 V | 4.5 V |
+| 5.1 V peak (VB-7), 3 pulses per rev | 4.2 V | 2.6 V |
+| Simulator at 5 V, 3 pulses per rev | 2.9 V | 1.5 V |
+
+A 12 V signal holds the latch with margin. A 5 V signal holds it with a typical Q2 but not a worst-case one (OI-19). The simulator's 5 V setting does not, because R7 loads it down to 3.8 V. In normal use the firmware holds the power on through HOLD, so this path is only a backup.
+
+The real CDI's resting level is still unknown, but it no longer matters below 14.4 V.
 
 **AN-10 BuzzerBaseDrive.** Base current is `(3.3 − 0.7) / 1000 = 2.6 mA`. At 150 mA the transistor needs a gain of 58. A common rule for full saturation is a gain of 10. Expect a higher voltage drop at full current; it may still be adequate.
 
-**AN-11 SoakCycleMargin.** In `ride`, rpm reaches 0 at 75.1 s and the scenario ends at 76 s. The next start is at 166 s, and the dash should be off by about 135 s, or 145 s at the slow end of PWR-6. Margin is about 31 s, and at least 20 s, once OI-2 is fixed. WAKE has long since discharged by then, so it adds no time.
+**AN-11 SoakCycleMargin.** In `ride`, rpm reaches 0 at 75.1 s and the scenario ends at 76 s. The next start is at 166 s, and the dash should be off by about 135 s, or 145 s at the slow end of PWR-6. Margin is about 31 s, and at least 20 s. WAKE has long since discharged by then, so it adds no time.
 
 ---
 
@@ -648,33 +670,33 @@ VB = bench, VS = spring, on the ski. Items marked (P) are proposed additions; th
 
 | ID | Name | Procedure and pass condition | Verifies |
 |---|---|---|---|
-| VB-1 | `VerifyOffCurrent` | Dash off, 12.6 V supply, multimeter on µA. Pass: under 20 µA. **Blocked by OI-2** while the simulator is connected | PWR-7 |
-| VB-2 | `VerifyWake` | Simulator `start`, then BTN1, each from off. Pass: 5 V within 0.5 s; Qualia boots and raises HOLD within 1 s of 5 V coming up. Leave it after BTN1: it turns off at the stored timeout. Then crank for under 10 s without starting: no ride summary appears. A phone's slow-motion video can time it (P). **Blocked by OI-2** | PWR-1, PWR-2, PWR-3, PWR-16 |
-| VB-3 | `VerifyAfterRide` | `run ride`. Pass: summary shown, off 50 to 70 s after lanyard off, back under 20 µA. Then press BTN1: fuel, hours and the last ride are shown. **Blocked by OI-2** | PWR-6, PWR-7, DSP-12, DSP-13, DAT-6 |
+| VB-1 | `VerifyOffCurrent` | Dash off, 12.6 V supply, multimeter on µA. Pass: under 20 µA. Repeat with the simulator's tach line resting high (`tachrest 1`) | PWR-7 |
+| VB-2 | `VerifyWake` | Simulator `start`, then BTN1, each from off. Pass: 5 V within 0.5 s; Qualia boots and raises HOLD within 1 s of 5 V coming up. Leave it after BTN1: it turns off at the stored timeout. Then crank for under 10 s without starting: no ride summary appears. A phone's slow-motion video can time it (P). | PWR-1, PWR-2, PWR-3, PWR-16 |
+| VB-3 | `VerifyAfterRide` | `run ride`. Pass: summary shown, off 50 to 70 s after lanyard off, back under 20 µA. Then press BTN1: fuel, hours and the last ride are shown. | PWR-6, PWR-7, DSP-12, DSP-13, DAT-6 |
 | VB-4 | `VerifyCrankingDip` | Hold start, drop the supply to 7 V for 2 s. Pass: no reset, or clean recovery with nothing lost | PWR-10 |
 | VB-5 | `VerifySupplyRange` | 16 V for a few minutes, and 11.5 V (P). Pass: works normally, nothing warm | PWR-9 |
 | VB-6 | `VerifyReversePolarity` | Unplug the simulator, which would conduct in reverse, and any USB cable. Connect only J1-1 and J1-2, reverse the leads, 100 mA limit. Repeat with the stock buzzer: + to J1-1, − to J1-12. Pass: 1 mA (P) or less both times, then works when corrected | PWR-11 |
-| VB-7 | `VerifyTachSweep` | Jitter off. With JP1 at 12 V, set `rpm` 1350, 3000, 6000 and 9000, returning to 0 before each. Then `run sweep`. For the 5 V limit, keep JP1 at 12 V and change the simulator's R1 to 3.9 kΩ, so J1-4 peaks at about 5.1 V. Check that peak on the multimeter with the simulator stopped (P). Pass: within 1 % at each point, no dropouts in the sweep at either level | SNS-1, SNS-2 |
+| VB-7 | `VerifyTachSweep` | Jitter off. With JP1 at 12 V, set `rpm` 1350, 3000, 6000 and 9000, returning to 0 before each. Then `run sweep`. For the 5 V limit, keep JP1 at 12 V and change the simulator's R1 to 3.9 kΩ, so J1-4 peaks at about 5.1 V. Check that peak on the multimeter with the simulator stopped and `tachrest 1` (P). Pass: within 1 % at each point, no dropouts in the sweep at either level | SNS-1, SNS-2 |
 | VB-8 | `VerifyPaddleSweep` | `mph` 5, 20, 50, 70. Measure J1-8 with a 1 kΩ load to ground, at 12 V and 16 V supply (P). Pass: matches within 1 mph; 9.5 to 10.5 V | SNS-4, SNS-5 |
 | VB-9 | `VerifyWarnings` | Set oil and fuel to normal levels. `run alarms`, then each warning with the engine off. Pass: correct icon and beep pattern, steady tone whenever overheat 2 is on; ignored at 0 rpm | SNS-14, ALM-1, ALM-2, ALM-3, ALM-6 |
 | VB-10 | `VerifyFuelInput` | VR1 at 0, 400 and 780 Ω. Pass: 0 Ω reads full, 780 Ω empty, 400 Ω about half; end points stored; low-fuel icon and beeps below the stored threshold. Then turn VR1 back and forth about once a second: the reading stays steady | SNS-8, SNS-9, ALM-5, DSP-6 |
-| VB-11 | `VerifyOilInput` | SW2 through all positions, then disconnect it (P). Pass: 0 Ω full, 100 Ω mid, 300 Ω low, open low; low raises the warning. **The source plan expects the reverse, OI-1** | SNS-10, SNS-11, ALM-4, DSP-7 |
+| VB-11 | `VerifyOilInput` | SW2 through all positions, then disconnect it (P). Pass: 0 Ω full, 100 Ω mid, 300 Ω low, open low; low raises the warning | SNS-10, SNS-11, ALM-4, DSP-7 |
 | VB-12 | `VerifyBatteryReading` | 11.5, 12.6 and 14.4 V. Pass: within 0.1 V of the multimeter | SNS-12, DSP-8 |
 | VB-13 | `VerifyWaterTemp` | Probe in ice water, then boiling water. Pass: 32 °F and about 211 °F, within 3 °F | SNS-13, DSP-9 |
 | VB-14 | `VerifyPersistence` | Hold steady `rpm` and `mph` for at least 10 min. Log the totals in seconds from the spare TX pin through a USB-serial adapter, connecting only TX and GND, because a USB cable to the Qualia would keep it powered. Cut power several times at random moments, including during a save. Pass: totals survive, with no more than the last 60 s lost. If the odometer and trip use only GPS speed (TBD-13), they are tested in VB-15 | DAT-1 |
 | VB-15 | `VerifyInCar` | Drive with the dash on a fused 12 V outlet, simulator supplying rpm. Pass: speed within 2 mph of a phone's GPS at steady speed, GPX downloads and opens, lean and g-force look right. Unplug the power once while moving: the odometer and trip lose no more than the last 60 s | SNS-7, DSP-2, DAT-1, DAT-3, DAT-4, DAT-5 |
-| VB-16 | `VerifySoak` | `loop 1`, `run ride`, overnight. Pass: every cycle wakes and shuts down; no hangs or resets. **Blocked by OI-2** | PWR-6 |
+| VB-16 | `VerifySoak` | `loop 1`, `run ride`, overnight. Pass: every cycle wakes and shuts down; no hangs or resets. | PWR-6 |
 | VB-17 | `VerifySunlight` | Outdoors at noon, full backlight, through the actual window. Pass: speed and rpm readable at arm's length | DSP-1 |
 | VB-18 | `VerifyHousing` | Hose spray; 30 min freezer then warm room; 1 h in the sun. Pass: no water, no fogging, still readable | ENV-1, ENV-2, ENV-3 |
 | VB-19 | `VerifyWakeHold` | Sheet A only: hold Ch at 12 V for about half a second, then release. Pass: 5 V stays on at least 2 s, then goes off. Expect 6 to 13 s | PWR-4 |
 | VB-20 | `VerifyHoldRelease` | Test sketch raises, then drops HOLD. Pass: stays on until HOLD drops | Confirms the HOLD circuit before the real firmware exists. VB-2 times HOLD |
-| VB-21 (P) | `VerifyTachLevelShutoff` | After the engine stops, unplug the simulator's TACH wire, then hold J1-4 at 0, 5, 12 and 14.4 V DC through a 100 Ω resistor. Take 5 V from the DevKit, and raise the supply for 14.4 V. Pass: still turns off on time. **Blocked by OI-2** | PWR-8 |
-| VB-22 (P) | `VerifyFirmwareFaults` | Use firmware test commands, never a jumper on the HOLD pin. With tach pulses, command HOLD low: stays on. With no pulses, stop the main loop: HOLD released within 30 s and the dash turns off. **Blocked by OI-2** | PWR-5, PWR-15 |
-| VB-23 (P) | `VerifyTachHighAmplitude` | Power the dash and simulator from a separate 12 V battery or adapter; never put 30 V on J1-1, because D2 conducts from about 20 V. Move the simulator's ULN2003A pin 9 (COM) and the top of R1 from 12 V to the bench supply, use a 1 W R1, and unplug the start relay. Join the two negatives. At 30 V, J1-4 peaks at about 21 V. Pass: counts correctly, R7 not overheated. AN-6 covers the rest up to 40 V | SNS-2 |
+| VB-21 (P) | `VerifyTachLevelShutoff` | After the engine stops, unplug the simulator's TACH wire, then hold J1-4 at 0, 5, 12 and 14.4 V DC through a 100 Ω resistor. Take 5 V from the DevKit, and raise the supply for 14.4 V. Pass: still turns off on time. Then, from off, apply each level again: the dash stays off | PWR-8 |
+| VB-22 (P) | `VerifyFirmwareFaults` | Use firmware test commands, never a jumper on the HOLD pin. With tach pulses at 1,350 rpm and JP1 at 12 V, command HOLD low: stays on. Repeat at 5 V, with R1 as in VB-7, and record the result (OI-19). With no pulses, stop the main loop: HOLD released within 30 s and the dash turns off. | PWR-5, PWR-15 |
+| VB-23 (P) | `VerifyTachHighAmplitude` | Power the dash and simulator from a separate 12 V battery or adapter; never put 30 V on J1-1, because D2 conducts from about 20 V. Move the simulator's ULN2003A pin 9 (COM) and the top of R1 from 12 V to the bench supply, use a 1 W R1, set `tachrest 1` so that R1 stays cool when stopped, and unplug the start relay. Join the two negatives. At 30 V, J1-4 peaks at about 21 V. Pass: counts correctly, R7 not overheated. AN-6 covers the rest up to 40 V | SNS-2 |
 | VB-24 (P) | `VerifyBuzzerLoad` | Resistive load drawing 150 mA in place of the buzzer. Pass: Q4 not hot; record its voltage drop | ALM-7 |
 | VB-25 (P) | `VerifyScreenContent` | Walk through every screen with BTN1, GPS disconnected and connected; operate BTN2; change pulses per rev and check the reading follows | SNS-3, DSP-2, DSP-3, DSP-4, DSP-5, DSP-10, DSP-11, DSP-14, DAT-2 |
 | VB-26 (P) | `InspectBuild` | Inspect against the schematic and parts list | PWR-12, PWR-13, SNS-15, CON-1, CON-2, CON-4, CON-5 |
-| VB-27 (P) | `VerifyLowBatteryShutoff` | Engine stopped, lower the supply below the threshold. Pass: shuts down early. **Blocked by OI-2** | PWR-14 |
+| VB-27 (P) | `VerifyLowBatteryShutoff` | Engine stopped, lower the supply below the threshold. Pass: shuts down early. | PWR-14 |
 | VB-28 (P) | `VerifySimulatorCoverage` | Check that every J1 signal can be driven or loaded on the bench. J1-8 uses the VB-8 load, since the simulator does not connect to it | CON-3 |
 
 ### 8.2 Spring, on the ski
@@ -703,15 +725,15 @@ VS-1 to VS-5 measure the ski's own signals before the dash is connected. They co
 
 | ID | Severity | Item | Suggested action |
 |---|---|---|---|
-| OI-1 | **High** | **Oil decode is reversed.** Schematic and simulator call 300 Ω full and 0 Ω low. The manual (p.7-33 drawing, p.7-37 check) shows 0 Ω full and 300 Ω low. As drawn, the dash would show full oil when nearly empty, and bench tests would pass because the simulator has the same error | Follow SNS-10. Correct sheet D, the simulator labels and the bench plan. Confirm with VS-4 |
-| OI-2 | **High** | **The latch may never release.** Any steady voltage on the tach line holds WAKE on (AN-9). The simulator rests high when stopped, so VB-1, 2, 3, 16, 21, 22 and 27 cannot pass as written. The real CDI's resting level is unknown and could cause battery drain, or make the dash restart over and over, because the resting level also counts as a new wake (T14) | Couple tach to WAKE through a capacitor so that only pulses count, and make the simulator rest low (or test both). Add VS-11 |
-| OI-3 | **Medium** | **R7 is under-rated.** The source calculates 0.7 W at 40 V and picks a ½ W part because of it | Use a 1 W part, or show by VS-3 that the level stays below 34 V |
+| OI-1 | Closed | Schematic Rev A had the oil levels reversed: it called 300 Ω full and 0 Ω low. The manual (p.7-33 drawing, p.7-37 check) shows 0 Ω full and 300 Ω low | Corrected in Rev B on sheets D and G and in the bench plan. VS-4 confirms it on the ski |
+| OI-2 | Closed | In schematic Rev A, any steady voltage on the tach line held WAKE on, so the dash might never have turned off | Corrected in Rev B: C7 and D9 pass only pulses (AN-9). The simulator now rests low, or high with `tachrest 1`. VB-21 proves it on the bench and VS-11 on the ski |
+| OI-3 | Closed | In schematic Rev A, R7 was a ½ W part but could dissipate 0.68 W at a steady 40 V | Corrected in Rev B: R7 is a 1 W part |
 | OI-4 | Medium | Battery sensing taps V12SW, after D1 and Q1, so it reads about 0.4 V low. The source formula omits this | Calibrate in firmware |
-| OI-5 | Medium | J2 is listed as a 2-pin connector but serves two buttons, which need four conductors | Choose a 4-pin connector |
+| OI-5 | Closed | In schematic Rev A, J2 was a 2-pin connector, but two buttons need four conductors | Corrected in Rev B: J2 is a 4-pin connector |
 | OI-6 | Medium | The source says optocouplers keep harness spikes from reaching the ESP32. Fuel, oil and battery sensing bypass them, and ground is shared. Fuel and oil also tie to 3V3 through 1 kΩ | Accept, or add clamp diodes on the two sender inputs |
 | OI-7 | Medium | The buzzer path does not pass through F1 or D1. With reversed leads, current can flow through the ESP32's MOSI pin, the 1 kΩ base resistor and Q4 into the buzzer. That could reach about 10 mA, ten times the PWR-11 limit, if the buzzer conducts in reverse | Measure in VB-6 with the buzzer connected |
 | OI-8 | Low | Q4 base drive is marginal at 150 mA (AN-10) | Measure in VB-24 |
-| OI-9 | Medium | Tach on the simulator's 5 V setting is marginal for the PC817 (AN-6), though the source says it is enough | If VB-7 drops out, lower R7 to 1 kΩ (the source's suggestion), but that worsens OI-3 |
+| OI-9 | Medium | Tach on the simulator's 5 V setting is marginal for the PC817 (AN-6) | If VB-7 drops out, lower R7 to 1 kΩ. Its 1 W rating then limits a steady tach level to about 33 V, so check VS-3 first |
 | OI-10 | Low | The 78L10 needs roughly 2 V of headroom†, so SPD+ sags below 10 V when the battery is under about 12.4 V | SNS-5 now applies from 12 V up, where about 9.6 V remains. Below that, accept; the engine charges the battery when running |
 | OI-11 | Low | The mockup tach ends at 8,000 rpm but tests run to 9,000 | Decide the scale |
 | OI-12 | Closed | The schematic builds the adapter from the dead meter's pigtails, but also says to keep those pigtails as a fallback | Resolved: the owner is building a new harness with matching connectors (6.6), so the pigtails stay whole |
@@ -721,6 +743,7 @@ VS-1 to VS-5 measure the ski's own signals before the dash is connected. They co
 | OI-16 | Low | README says "no power when off". The design draws leakage, under 20 µA | Treat under 20 µA as meeting the need (AN-7) |
 | OI-17 | Medium | The proposed 11.5 V low-battery cutoff (TBD-5) equals the bottom of the normal supply range (PWR-9), and cranking dips well below it (PWR-10). The dash could shut off when it should not | Owner to choose a cutoff clear of 11.5 V, or narrow PWR-9 to engine running. Make the delay longer than cranking, and ignore the cutoff while start is pressed |
 | OI-18 | Low | C1 is always connected and may leak more than the 20 µA allowed when off (AN-7) | Buy a low-leakage part, let it settle for a few minutes, and measure in VB-1 |
+| OI-19 | Low | A weak tach signal may not keep the dash on by itself. With 5 V pulses at idle, WAKE reaches about 2.6 V, but Q2 may need up to 3.0 V (AN-9). It matters only if the firmware has also dropped HOLD | Record the 5 V result in VB-22. If the ski's signal is weak (VS-3), raise C7 to 0.22 µF or pick a Q2 with a lower threshold |
 
 ### 9.2 To be determined
 
@@ -741,7 +764,7 @@ VS-1 to VS-5 measure the ski's own signals before the dash is connected. They co
 | TBD-13 | Whether paddle speed replaces GPS speed when lock is lost | None; the mockup shows "--" | Owner |
 | TBD-14 | Water-temperature color thresholds | 180 °F amber (mockup) | Owner |
 | TBD-15 | Housing and window design, including display brightness | None | Display in hand |
-| TBD-16 | Stock connector details: which half the green connector is, and the cavity position of every wire | See 6.6 | Straight-on photos of the open ends; markings on the housings |
+| TBD-16 | Stock connector details: part number of the green connector (it is a socket), and the cavity position of every wire | See 6.6 | Markings on the housings; the owner's own meter and ski plugs |
 | TBD-17 | Rpm above which the engine counts as started | None; 800 rpm proposed, plus the 10 s rule in 2.2. The simulator cranks at 300 rpm and idle is 1,350 rpm | VS-3, or about 60 % of the VS-6 trolling reading |
 
 ### 9.3 Assumptions

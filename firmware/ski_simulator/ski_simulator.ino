@@ -25,12 +25,18 @@ constexpr int PIN_OH2   = 32;  // ULN 4B -> 4C -> J1-6  Gy/R overheat 2
 constexpr int PIN_EXH   = 33;  // ULN 5B -> 5C -> J1-7  Gy/Y exhaust temp
 constexpr int PIN_START = 13;  // ULN 6B -> 6C -> relay K1 -> J1-3 Ch
 
-// Tach and paddle get LEDC channels on different timers so their
-// frequencies can change independently.
+// Tach and paddle need separate LEDC timers so their frequencies can change
+// independently. The core puts pins attached at the same frequency and
+// resolution on one shared timer, whatever their channels, so the two start
+// frequencies must differ.
 constexpr uint8_t CH_TACH  = 0;
 constexpr uint8_t CH_SPD   = 2;
 constexpr uint8_t RES_BITS = 10;
 constexpr uint32_t DUTY_50 = 1u << (RES_BITS - 1);
+constexpr uint32_t DUTY_ON = (1u << RES_BITS) - 1;  // the core treats this as fully on
+constexpr uint32_t ATTACH_HZ_TACH = 100;
+constexpr uint32_t ATTACH_HZ_SPD  = 120;
+static_assert(ATTACH_HZ_TACH != ATTACH_HZ_SPD, "same frequency would share one timer");
 
 constexpr uint32_t MAX_START_MS  = 5000;   // never hold the start relay longer
 constexpr uint32_t LOOP_GAP_MS   = 90000;  // pause between looped scenarios so the dash can power down
@@ -47,6 +53,7 @@ struct SimState {
   float hzPerMph = 2.0f;   // paddle pulses per second per mph; placeholder until calibrated
   bool oh1 = false, oh2 = false, exh = false;
   bool jitter = true;      // +-0.8% rpm wobble while running, like a real engine
+  bool tachRestHigh = false;  // tach line level with the engine stopped; the real CDI's is unknown
 };
 SimState sim;
 
@@ -138,15 +145,17 @@ void pressStart(uint32_t ms) {
   if (startReleaseAt == 0) startReleaseAt = 1;
 }
 
-// hz below 0.5 holds the ULN output off, so the line sits high (engine stopped)
-void setPulse(int pin, float hz, float &lastHz) {
+// hz below 0.5 stops the pulses and rests the line high or low. The ULN inverts:
+// duty 0 turns its output off, so the pull-up takes the line high; fully on
+// pulls the line low. Setting lastHz to -1 forces the level to be written again.
+void setPulse(int pin, float hz, float &lastHz, bool restHigh) {
   if (hz < 0.5f) {
-    if (lastHz != 0) ledcWrite(pin, 0);
+    if (lastHz != 0) ledcWrite(pin, restHigh ? 0 : DUTY_ON);
     lastHz = 0;
     return;
   }
   float step = max(0.5f, lastHz * 0.002f);
-  if (lastHz == 0 || fabsf(hz - lastHz) >= step) {
+  if (lastHz <= 0 || fabsf(hz - lastHz) >= step) {
     ledcChangeFrequency(pin, (uint32_t)lroundf(hz), RES_BITS);
     ledcWrite(pin, DUTY_50);
     lastHz = hz;
@@ -156,8 +165,8 @@ void setPulse(int pin, float hz, float &lastHz) {
 void updateOutputs() {
   float rpm = sim.rpm;
   if (sim.jitter && rpm > 500) rpm *= jitterFactor;
-  setPulse(PIN_TACH, rpm * sim.ppr / 60.0f, tachHzOut);
-  setPulse(PIN_SPD, sim.mph * sim.hzPerMph, spdHzOut);
+  setPulse(PIN_TACH, rpm * sim.ppr / 60.0f, tachHzOut, sim.tachRestHigh);
+  setPulse(PIN_SPD, sim.mph * sim.hzPerMph, spdHzOut, true);
   digitalWrite(PIN_OH1, sim.oh1);  // HIGH -> ULN sinks -> line pulled low, as the CDI does
   digitalWrite(PIN_OH2, sim.oh2);
   digitalWrite(PIN_EXH, sim.exh);
@@ -184,6 +193,11 @@ bool runScenario(const String &name) {
 void stopScenario() {
   active = nullptr;
   loopNext = nullptr;
+}
+
+void setTachRest(bool high) {
+  sim.tachRestHigh = high;
+  if (tachHzOut == 0) tachHzOut = -1;  // stopped: apply the new level at the next update
 }
 
 void engineOff() {
@@ -230,21 +244,22 @@ void updateScenario() {
 
 // ---- status --------------------------------------------------------------
 String stateJson() {
-  char buf[384];
+  char buf[416];
   snprintf(buf, sizeof buf,
            "{\"rpm\":%.0f,\"mph\":%.1f,\"ppr\":%.2f,\"hzPerMph\":%.2f,\"tachHz\":%.1f,\"spdHz\":%.1f,"
-           "\"oh1\":%d,\"oh2\":%d,\"exh\":%d,\"start\":%d,\"jitter\":%d,\"loop\":%d,\"scenario\":\"%s\"}",
-           sim.rpm, sim.mph, sim.ppr, sim.hzPerMph, tachHzOut, spdHzOut,
-           sim.oh1, sim.oh2, sim.exh, startReleaseAt != 0, sim.jitter, loopScenarios,
+           "\"oh1\":%d,\"oh2\":%d,\"exh\":%d,\"start\":%d,\"jitter\":%d,\"tachRest\":%d,\"loop\":%d,\"scenario\":\"%s\"}",
+           sim.rpm, sim.mph, sim.ppr, sim.hzPerMph, max(tachHzOut, 0.0f), spdHzOut,
+           sim.oh1, sim.oh2, sim.exh, startReleaseAt != 0, sim.jitter, sim.tachRestHigh, loopScenarios,
            active ? active->name : (loopNext ? "waiting to loop" : ""));
   return buf;
 }
 
 void printStatus() {
   Serial.printf("rpm %.0f (tach %.1f Hz at %.2f ppr)  mph %.1f (paddle %.1f Hz at %.2f Hz/mph)\n",
-                sim.rpm, tachHzOut, sim.ppr, sim.mph, spdHzOut, sim.hzPerMph);
-  Serial.printf("oh1 %d  oh2 %d  exh %d  start %s  jitter %d  loop %d  scenario %s\n",
+                sim.rpm, max(tachHzOut, 0.0f), sim.ppr, sim.mph, spdHzOut, sim.hzPerMph);
+  Serial.printf("oh1 %d  oh2 %d  exh %d  start %s  jitter %d  tach rests %s  loop %d  scenario %s\n",
                 sim.oh1, sim.oh2, sim.exh, startReleaseAt ? "held" : "released", sim.jitter,
+                sim.tachRestHigh ? "high" : "low",
                 loopScenarios, active ? active->name : (loopNext ? "waiting to loop" : "none"));
 }
 
@@ -260,6 +275,7 @@ void printHelp() {
     "  run <name>      ride | alarms | sweep | stall\n"
     "  loop <0|1>      repeat the scenario every 90 s after it ends (soak test)\n"
     "  jitter <0|1>    +-0.8% rpm wobble while running\n"
+    "  tachrest <0|1>  tach line level with the engine stopped: 0 low (default), 1 high\n"
     "  off             engine off: rpm 0, mph 0, warnings cleared\n"
     "  status          show the current outputs\n"
     "Web control: join Wi-Fi GP1200R-SIM (jetski123), open http://192.168.4.1\n"));
@@ -287,6 +303,7 @@ void handleCommand(String line) {
   else if (cmd == "run")      { if (!runScenario(arg)) Serial.println("unknown scenario: " + arg); return; }
   else if (cmd == "loop")     loopScenarios = v != 0;
   else if (cmd == "jitter")   sim.jitter = v != 0;
+  else if (cmd == "tachrest") setTachRest(v != 0);
   else if (cmd == "off" || cmd == "stop") engineOff();
   else if (cmd == "status")   { printStatus(); return; }
   else if (cmd == "help")     { printHelp(); return; }
@@ -331,6 +348,7 @@ b.v{min-width:56px;text-align:right;font-variant-numeric:tabular-nums}
 <label>tach pulses per turn <input id="ppr" type="number" step="0.5" min="0.5"></label>
 <label>paddle Hz per mph <input id="hzPerMph" type="number" step="0.1" min="0.1"></label>
 <label><input type="checkbox" id="jitter"> rpm jitter</label>
+<label><input type="checkbox" id="tachRest"> tach line rests high when stopped</label>
 </fieldset>
 <div class="out" id="out">connecting...</div>
 <script>
@@ -340,7 +358,7 @@ function go(u){fetch(u).then(r=>r.json()).then(show).catch(()=>{});}
 function show(s){
   $('out').textContent=`rpm ${s.rpm}  (tach ${s.tachHz} Hz)\nmph ${s.mph}  (paddle ${s.spdHz} Hz)\nstart ${s.start?'HELD':'released'}\nscenario ${s.scenario||'none'}`;
   if(!dragging){$('rpm').value=s.rpm;$('rpmv').textContent=s.rpm;$('mph').value=s.mph;$('mphv').textContent=Math.round(s.mph);}
-  for(const k of ['oh1','oh2','exh','jitter','loop'])$(k).checked=!!s[k];
+  for(const k of ['oh1','oh2','exh','jitter','tachRest','loop'])$(k).checked=!!s[k];
   if(document.activeElement!==$('ppr'))$('ppr').value=s.ppr;
   if(document.activeElement!==$('hzPerMph'))$('hzPerMph').value=s.hzPerMph;
 }
@@ -348,7 +366,7 @@ for(const k of ['rpm','mph']){
   $(k).addEventListener('input',e=>{dragging=true;$(k+'v').textContent=e.target.value;go(`/set?${k}=${e.target.value}`);});
   $(k).addEventListener('change',()=>{dragging=false;});
 }
-for(const k of ['oh1','oh2','exh','jitter','loop'])$(k).addEventListener('change',e=>go(`/set?${k}=${e.target.checked?1:0}`));
+for(const k of ['oh1','oh2','exh','jitter','tachRest','loop'])$(k).addEventListener('change',e=>go(`/set?${k}=${e.target.checked?1:0}`));
 for(const k of ['ppr','hzPerMph'])$(k).addEventListener('change',e=>go(`/set?${k}=${e.target.value}`));
 setInterval(()=>go('/state'),500);go('/state');
 </script></body></html>)HTML";
@@ -367,6 +385,7 @@ void setupWeb() {
     if (server.hasArg("oh2")) sim.oh2 = server.arg("oh2").toInt();
     if (server.hasArg("exh")) sim.exh = server.arg("exh").toInt();
     if (server.hasArg("jitter")) sim.jitter = server.arg("jitter").toInt();
+    if (server.hasArg("tachRest")) setTachRest(server.arg("tachRest").toInt());
     if (server.hasArg("loop")) loopScenarios = server.arg("loop").toInt();
     sendState();
   });
@@ -389,9 +408,9 @@ void setup() {
     pinMode(p, OUTPUT);
     digitalWrite(p, LOW);
   }
-  ledcAttachChannel(PIN_TACH, 100, RES_BITS, CH_TACH);
-  ledcAttachChannel(PIN_SPD, 100, RES_BITS, CH_SPD);
-  ledcWrite(PIN_TACH, 0);
+  ledcAttachChannel(PIN_TACH, ATTACH_HZ_TACH, RES_BITS, CH_TACH);
+  ledcAttachChannel(PIN_SPD, ATTACH_HZ_SPD, RES_BITS, CH_SPD);
+  ledcWrite(PIN_TACH, sim.tachRestHigh ? 0 : DUTY_ON);
   ledcWrite(PIN_SPD, 0);
 
   WiFi.softAP(AP_SSID, AP_PASS);

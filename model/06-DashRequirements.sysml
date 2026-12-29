@@ -140,30 +140,25 @@ package DashRequirements {
         item <'OI-1'> oilDecodeReversed : OpenItem {
             doc
             /*
-             * Oil decode is reversed. Schematic and simulator call 300 Ω full and 0 Ω low. The manual
-             * (p.7-33 drawing, p.7-37 check) shows 0 Ω full and 300 Ω low. As drawn, the dash would
-             * show full oil when nearly empty, and bench tests would pass because the simulator has
-             * the same error
+             * Schematic Rev A had the oil levels reversed: it called 300 Ω full and 0 Ω low. The
+             * manual (p.7-33 drawing, p.7-37 check) shows 0 Ω full and 300 Ω low
              */
-            attribute :>> severity = SeverityKind::high;
-            attribute :>> suggestedAction = "Follow SNS-10. Correct sheet D, the simulator labels and the bench plan. Confirm with VS-4";
+            attribute :>> status = StatusKind::closed;
+            attribute :>> suggestedAction = "Corrected in Rev B on sheets D and G and in the bench plan. VS-4 confirms it on the ski";
         }
         item <'OI-2'> latchMayNeverRelease : OpenItem {
             doc
             /*
-             * The latch may never release. Any steady voltage on the tach line holds WAKE on (AN-9).
-             * The simulator rests high when stopped, so VB-1, 2, 3, 16, 21, 22 and 27 cannot pass as
-             * written. The real CDI's resting level is unknown and could cause battery drain, or make
-             * the dash restart over and over, because the resting level also counts as a new wake
-             * (T14)
+             * In schematic Rev A, any steady voltage on the tach line held WAKE on, so the dash might
+             * never have turned off
              */
-            attribute :>> severity = SeverityKind::high;
-            attribute :>> suggestedAction = "Couple tach to WAKE through a capacitor so that only pulses count, and make the simulator rest low (or test both). Add VS-11";
+            attribute :>> status = StatusKind::closed;
+            attribute :>> suggestedAction = "Corrected in Rev B: C7 and D9 pass only pulses (AN-9). The simulator now rests low, or high with tachrest 1. VB-21 proves it on the bench and VS-11 on the ski";
         }
         item <'OI-3'> tachResistorUnderRated : OpenItem {
-            doc /* R7 is under-rated. The source calculates 0.7 W at 40 V and picks a ½ W part because of it */
-            attribute :>> severity = SeverityKind::medium;
-            attribute :>> suggestedAction = "Use a 1 W part, or show by VS-3 that the level stays below 34 V";
+            doc /* In schematic Rev A, R7 was a ½ W part but could dissipate 0.68 W at a steady 40 V */
+            attribute :>> status = StatusKind::closed;
+            attribute :>> suggestedAction = "Corrected in Rev B: R7 is a 1 W part";
         }
         item <'OI-4'> batterySenseReadsLow : OpenItem {
             doc
@@ -175,9 +170,9 @@ package DashRequirements {
             attribute :>> suggestedAction = "Calibrate in firmware";
         }
         item <'OI-5'> buttonConnectorTooSmall : OpenItem {
-            doc /* J2 is listed as a 2-pin connector but serves two buttons, which need four conductors */
-            attribute :>> severity = SeverityKind::medium;
-            attribute :>> suggestedAction = "Choose a 4-pin connector";
+            doc /* In schematic Rev A, J2 was a 2-pin connector, but two buttons need four conductors */
+            attribute :>> status = StatusKind::closed;
+            attribute :>> suggestedAction = "Corrected in Rev B: J2 is a 4-pin connector";
         }
         item <'OI-6'> analogInputsNotIsolated : OpenItem {
             doc
@@ -205,13 +200,9 @@ package DashRequirements {
             attribute :>> suggestedAction = "Measure in VB-24";
         }
         item <'OI-9'> weakTachSignalMarginal : OpenItem {
-            doc
-            /*
-             * Tach on the simulator's 5 V setting is marginal for the PC817 (AN-6), though the source
-             * says it is enough
-             */
+            doc /* Tach on the simulator's 5 V setting is marginal for the PC817 (AN-6) */
             attribute :>> severity = SeverityKind::medium;
-            attribute :>> suggestedAction = "If VB-7 drops out, lower R7 to 1 kΩ (the source's suggestion), but that worsens OI-3";
+            attribute :>> suggestedAction = "If VB-7 drops out, lower R7 to 1 kΩ. Its 1 W rating then limits a steady tach level to about 33 V, so check VS-3 first";
         }
         item <'OI-10'> paddleSupplySags : OpenItem {
             doc
@@ -274,6 +265,16 @@ package DashRequirements {
             doc /* C1 is always connected and may leak more than the 20 µA allowed when off (AN-7) */
             attribute :>> severity = SeverityKind::low;
             attribute :>> suggestedAction = "Buy a low-leakage part, let it settle for a few minutes, and measure in VB-1";
+        }
+        item <'OI-19'> weakTachMayNotHoldPower : OpenItem {
+            doc
+            /*
+             * A weak tach signal may not keep the dash on by itself. With 5 V pulses at idle, WAKE
+             * reaches about 2.6 V, but Q2 may need up to 3.0 V (AN-9). It matters only if the firmware
+             * has also dropped HOLD
+             */
+            attribute :>> severity = SeverityKind::low;
+            attribute :>> suggestedAction = "Record the 5 V result in VB-22. If the ski's signal is weak (VS-3), raise C7 to 0.22 µF or pick a Q2 with a lower threshold";
         }
 
         item <'TBD-1'> tachSignalCharacteristics : UndeterminedItem {
@@ -352,9 +353,9 @@ package DashRequirements {
             attribute :>> resolvedBy = "Display in hand";
         }
         item <'TBD-16'> stockConnectorDetails : UndeterminedItem {
-            doc /* Stock connector details: which half the green connector is, and the cavity position of every wire */
+            doc /* Stock connector details: part number of the green connector (it is a socket), and the cavity position of every wire */
             attribute :>> currentPlaceholder = "See 6.6";
-            attribute :>> resolvedBy = "Straight-on photos of the open ends; markings on the housings";
+            attribute :>> resolvedBy = "Markings on the housings; the owner's own meter and ski plugs";
         }
         item <'TBD-17'> engineStartedSpeed : UndeterminedItem {
             doc /* Rpm above which the engine counts as started */
@@ -664,7 +665,7 @@ package DashRequirements {
                 phases = (PhaseKind::bench, PhaseKind::onSki);
                 source = "OWN, DER AN-9";
             }
-            @Rationale { text = "The resting level of G is unknown. The stock display turns itself off after 30 s with G held at 12 V (MAN p.7-36, 7-37), so a high level at rest is plausible. Current design does not comply: OI-2"; }
+            @Rationale { text = "The resting level of G is unknown. The stock display turns itself off after 30 s with G held at 12 V (MAN p.7-36, 7-37), so a high level at rest is plausible. C7 blocks steady voltage (AN-9)"; }
             subject dash : ReplacementDash;
 
             attribute minRestLevel : ElectricPotentialDifferenceValue = 0 [V];
@@ -1067,7 +1068,7 @@ package DashRequirements {
                 phases = (PhaseKind::bench, PhaseKind::onSki);
                 source = "MAN p.7-33, 7-37";
             }
-            @Rationale { text = "Follows the manual. Reverses the schematic: OI-1"; }
+            @Rationale { text = "Follows the manual"; }
             subject dash : ReplacementDash;
             frame trustworthyWarnings;
 
@@ -1852,16 +1853,14 @@ package DashRequirements {
         #affectedBy dependency from startWake to 'A-1';
         #affectedBy dependency from startWake to 'A-4';
         #affectedBy dependency from startWake to 'TBD-17';
-        #affectedBy dependency from buttonWake to 'OI-5';
         #affectedBy dependency from buttonWake to 'TBD-3';
         #affectedBy dependency from minimumWakeHold to 'A-7';
-        #affectedBy dependency from afterRideShutoff to 'OI-2';
+        #affectedBy dependency from engineKeepsPower to 'OI-19';
         #affectedBy dependency from afterRideShutoff to 'TBD-4';
         #affectedBy dependency from afterRideShutoff to 'A-5';
         #affectedBy dependency from afterRideShutoff to 'A-7';
         #affectedBy dependency from offStateCurrent to 'OI-16';
         #affectedBy dependency from offStateCurrent to 'OI-18';
-        #affectedBy dependency from shutoffAnyTachLevel to 'OI-2';
         #affectedBy dependency from shutoffAnyTachLevel to 'A-7';
         #affectedBy dependency from supplyRange to 'OI-17';
         #affectedBy dependency from crankingDip to 'OI-17';
@@ -1874,7 +1873,6 @@ package DashRequirements {
         #affectedBy dependency from buttonWakeShutoff to 'A-7';
         #affectedBy dependency from tachAccuracy to 'OI-9';
         #affectedBy dependency from tachAccuracy to 'TBD-1';
-        #affectedBy dependency from tachAmplitude to 'OI-3';
         #affectedBy dependency from tachAmplitude to 'OI-9';
         #affectedBy dependency from tachAmplitude to 'OI-15';
         #affectedBy dependency from tachAmplitude to 'TBD-1';
@@ -1888,7 +1886,6 @@ package DashRequirements {
         #affectedBy dependency from fuelLevel to 'A-6';
         #affectedBy dependency from fuelLevel to 'A-7';
         #affectedBy dependency from fuelSmoothing to 'TBD-7';
-        #affectedBy dependency from oilLevelDecode to 'OI-1';
         #affectedBy dependency from batteryVoltage to 'OI-4';
         #affectedBy dependency from waterTemperature to 'A-3';
         #affectedBy dependency from warningLineSensing to 'A-2';
@@ -1896,7 +1893,6 @@ package DashRequirements {
         #affectedBy dependency from overheat2Alert to 'A-3';
         #affectedBy dependency from overheat1Warning to 'TBD-6';
         #affectedBy dependency from exhaustWarning to 'TBD-6';
-        #affectedBy dependency from lowOilWarning to 'OI-1';
         #affectedBy dependency from lowOilWarning to 'TBD-6';
         #affectedBy dependency from lowFuelWarning to 'TBD-6';
         #affectedBy dependency from lowFuelWarning to 'TBD-8';
@@ -1912,7 +1908,6 @@ package DashRequirements {
         #affectedBy dependency from rideSummary to 'TBD-17';
         #affectedBy dependency from rideSummary to 'A-4';
         #affectedBy dependency from persistTotals to 'A-7';
-        #affectedBy dependency from tripReset to 'OI-5';
         #affectedBy dependency from gpxExport to 'TBD-9';
         #affectedBy dependency from leanAngle to 'TBD-10';
         #affectedBy dependency from gForce to 'TBD-10';

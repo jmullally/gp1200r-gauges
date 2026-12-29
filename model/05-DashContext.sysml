@@ -43,8 +43,8 @@ package DashContext {
     }
 
     part def CdiUnit {
-        doc /* Ignition unit. Tach waveform, amplitude and resting level are unknown (TBD-1,
-             * OI-2). Warning lines are assumed to float when inactive (A-2). */
+        doc /* Ignition unit. Tach waveform, amplitude and resting level are unknown
+             * (TBD-1). Warning lines are assumed to float when inactive (A-2). */
         attribute idleSpeed : FrequencyValue = 1350 [min^-1] { doc /* Manual's idle spec. */ }
         port tachOut : ~TachPort;
         port warningOut : ~WarningPort;
@@ -69,8 +69,7 @@ package DashContext {
     }
 
     part def OilLevelSensor {
-        doc /* Two floats give three levels. Values follow the manual (SNS-10), which is the
-             * reverse of the schematic (OI-1). */
+        doc /* Two floats give three levels. Values follow the manual (SNS-10). */
         attribute fullResistance : ResistanceValue default 0 ['Ω'] {
             @ValueStatus { kind = ValueStatusKind::nominal; specRef = "SNS-10"; }
         }
@@ -223,7 +222,6 @@ package DashContext {
 
     part def OilSelector :> ElectronicPart {
         doc /* Three positions. Resistances and meanings follow SNS-10. */
-        @Issue { text = "OI-1: the drawn labels call 300 ohm full and 0 ohm low. Relabel before bench testing."; }
         attribute fullResistance : ResistanceValue = 0 ['Ω'];
         attribute midResistance : ResistanceValue = 100 ['Ω'];
         attribute lowResistance : ResistanceValue = 300 ['Ω'];
@@ -245,8 +243,8 @@ package DashContext {
     }
 
     part def SkiSimulator {
-        doc /* Enabling system for bench tests. Plugs into J1 in place of the ski; never installed. */
-        @Issue { text = "OI-2: with the engine stopped the tach output rests high through R1, which holds the dash's wake latch on."; }
+        doc /* Enabling system for bench tests. Plugs into J1 in place of the ski; never installed.
+             * With the engine stopped the tach output rests low, or high after tachrest 1. */
 
         // Same ski-side ports as the ski's parts
         port startOut : ~StartSensePort;

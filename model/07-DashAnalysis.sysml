@@ -183,14 +183,24 @@ package DashAnalysis {
         }
 
         calc def <'AN-9'> TachLineRestLevel {
-            doc /* Voltage at which WAKE settles when the tach line rests at a steady level. Capped by the 12 V clamp. */
+            doc /* Rise of WAKE when the tach line jumps once from 0 V to a steady level. C7 passes nothing after that. Capped by the 12 V clamp. */
             in restVolts : Real;
-            in bleedOhms : Real;
-            in seriesOhms : Real;
+            in couplingFarads : Real;
+            in wakeFarads : Real;
             return wakeVolts : Real =
                 if restVolts <= 0.6 ? 0.0
-                else if (restVolts - 0.6) * bleedOhms / (bleedOhms + seriesOhms) > 12.0 ? 12.0
-                else (restVolts - 0.6) * bleedOhms / (bleedOhms + seriesOhms);
+                else if (restVolts - 0.6) * couplingFarads / (couplingFarads + wakeFarads) > 12.0 ? 12.0
+                else (restVolts - 0.6) * couplingFarads / (couplingFarads + wakeFarads);
+        }
+
+        calc def TachPumpVoltage {
+            doc /* AN-9 helper. Voltage at which steady pulses hold WAKE: two diode drops, then C7 as a source resistance of 1/(f C7) into R3. */
+            in swingVolts : Real;
+            in pulseHertz : Real;
+            in couplingFarads : Real;
+            in bleedOhms : Real;
+            return wakeVolts : Real =
+                (swingVolts - 1.2) * pulseHertz * couplingFarads * bleedOhms / (1.0 + pulseHertz * couplingFarads * bleedOhms);
         }
 
         calc def SimulatorRestVoltage {
@@ -199,14 +209,6 @@ package DashAnalysis {
             in simulatorPullupOhms : Real;
             in seriesOhms : Real;
             return restVolts : Real = pullupVolts - simulatorPullupOhms * (pullupVolts - 1.2) / (simulatorPullupOhms + seriesOhms);
-        }
-
-        calc def RestLevelForThreshold {
-            doc /* AN-9 helper. The steady tach level above which WAKE exceeds the given threshold of Q2. */
-            in thresholdVolts : Real;
-            in bleedOhms : Real;
-            in seriesOhms : Real;
-            return restVolts : Real = thresholdVolts * (bleedOhms + seriesOhms) / bleedOhms + 0.6;
         }
 
         calc def <'AN-10'> BuzzerBaseDrive {
@@ -247,7 +249,9 @@ package DashAnalysis {
         attribute zenerLeakageAmps : Real = 5.0E-6 { @DatasheetValue; }
 
         attribute tachResistorOhms : Real = 2200.0 { doc /* R7 */ }
-        attribute tachResistorRatingWatts : Real = 0.5 { doc /* R7 */ }
+        attribute tachResistorRatingWatts : Real = 1.0 { doc /* R7 */ }
+        attribute tachCouplingFarads : Real = 1.0E-7 { doc /* C7 */ }
+        attribute driverLowVolts : Real = 0.9 { @DatasheetValue; doc /* ULN2003A output when on */ }
         attribute optoGuaranteedRatio : Real = 0.5 { @DatasheetValue; doc /* PC817 current transfer ratio at 5 mA; lower at less current. */ }
         attribute simulatorPullupOhms : Real = 1000.0 { doc /* R1 in the simulator */ }
 
@@ -370,15 +374,23 @@ package DashAnalysis {
         }
 
         package TachRestCases {
-            doc /* AN-9. Expected: rest 8.6 and 3.8 V, WAKE 7.9 and 3.2 V, release limits 1.4 and 3.6 V. */
+            doc /* AN-9. Expected: jumps 0.29, 0.39, 0.82 and 1.12 V; simulator rest 8.6 and 3.8 V; held at 5.7, 4.5, 2.6 and 1.5 V. */
+            attribute highCouplingFarads : Real = 1.1 * tachCouplingFarads;
+            attribute lowWakeFarads : Real = 0.8 * wakeCapacitorFarads;
             attribute simulatorRest12V : Real = SimulatorRestVoltage(12.0, simulatorPullupOhms, tachResistorOhms);
             attribute simulatorRest5V : Real = SimulatorRestVoltage(5.0, simulatorPullupOhms, tachResistorOhms);
-            attribute wakeAtSimulator12V : Real = TachLineRestLevel(simulatorRest12V, wakeBleedOhms, wakeSeriesOhms);
-            attribute wakeAtSimulator5V : Real = TachLineRestLevel(simulatorRest5V, wakeBleedOhms, wakeSeriesOhms);
-            attribute wakeAtZero : Real = TachLineRestLevel(0.0, wakeBleedOhms, wakeSeriesOhms);
-            attribute wakeAtMaxRestLevel : Real = TachLineRestLevel(maxRestLevelVolts, wakeBleedOhms, wakeSeriesOhms);
-            attribute releaseLimitMinThreshold : Real = RestLevelForThreshold(q2ThresholdMinVolts, wakeBleedOhms, wakeSeriesOhms);
-            attribute releaseLimitMaxThreshold : Real = RestLevelForThreshold(q2ThresholdMaxVolts, wakeBleedOhms, wakeSeriesOhms);
+            attribute weakPeak : Real = SimulatorRestVoltage(12.0, 3900.0, tachResistorOhms);
+            attribute jumpAtZero : Real = TachLineRestLevel(0.0, highCouplingFarads, lowWakeFarads);
+            attribute jumpAtSimulator12V : Real = TachLineRestLevel(simulatorRest12V, highCouplingFarads, lowWakeFarads);
+            attribute jumpAtSimulator5V : Real = TachLineRestLevel(simulatorRest5V, highCouplingFarads, lowWakeFarads);
+            attribute jumpNominal : Real = TachLineRestLevel(maxRestLevelVolts, tachCouplingFarads, wakeCapacitorFarads);
+            attribute jumpAtMaxRestLevel : Real = TachLineRestLevel(maxRestLevelVolts, highCouplingFarads, lowWakeFarads);
+            attribute jumpNominalAt40V : Real = TachLineRestLevel(maxTachVolts, tachCouplingFarads, wakeCapacitorFarads);
+            attribute jumpAt40V : Real = TachLineRestLevel(maxTachVolts, highCouplingFarads, lowWakeFarads);
+            attribute heldAt12V : Real = TachPumpVoltage(simulatorRest12V - driverLowVolts, 67.5, tachCouplingFarads, wakeBleedOhms);
+            attribute heldAt12VOnePulse : Real = TachPumpVoltage(simulatorRest12V - driverLowVolts, 22.5, tachCouplingFarads, wakeBleedOhms);
+            attribute heldAtWeakPeak : Real = TachPumpVoltage(weakPeak - driverLowVolts, 67.5, tachCouplingFarads, wakeBleedOhms);
+            attribute heldAtSimulator5V : Real = TachPumpVoltage(simulatorRest5V - driverLowVolts, 67.5, tachCouplingFarads, wakeBleedOhms);
         }
 
         package BuzzerCases {
@@ -420,29 +432,44 @@ package DashAnalysis {
             PulseFrequencyCases::idleRoundingError <= maxTachError
         }
         constraint schematicOilDecodeMatchesManual {
-            doc /* The schematic calls 300 ohm full. The manual allows 3 ohm at most for full (SNS-10). */
-            @DesignCheck { expected = ExpectedResultKind::fails; openItemId = "OI-1"; }
-            300.0 <= fullOilMaxOhms
+            doc /* The schematic calls 0 ohm full since Rev B. The manual allows 3 ohm at most for full (SNS-10). */
+            @DesignCheck { expected = ExpectedResultKind::passes; }
+            0.0 <= fullOilMaxOhms
         }
         constraint latchReleasesWithLineAtZero {
             doc /* PWR-8 at 0 V. */
             @DesignCheck { expected = ExpectedResultKind::passes; }
-            TachRestCases::wakeAtZero < q2ThresholdMinVolts
+            TachRestCases::jumpAtZero < q2ThresholdMinVolts
         }
         constraint latchReleasesOnSimulator12V {
-            doc /* Simulator stopped, 12 V setting. Compared with the lowest Q2 threshold; fails even for the highest. */
-            @DesignCheck { expected = ExpectedResultKind::fails; openItemId = "OI-2"; }
-            TachRestCases::wakeAtSimulator12V < q2ThresholdMinVolts
+            doc /* Simulator stopped and resting high, 12 V setting. Compared with the lowest Q2 threshold. */
+            @DesignCheck { expected = ExpectedResultKind::passes; }
+            TachRestCases::jumpAtSimulator12V < q2ThresholdMinVolts
         }
         constraint latchReleasesOnSimulator5V {
-            doc /* Simulator stopped, 5 V setting. Compared with the lowest Q2 threshold; fails even for the highest. */
-            @DesignCheck { expected = ExpectedResultKind::fails; openItemId = "OI-2"; }
-            TachRestCases::wakeAtSimulator5V < q2ThresholdMinVolts
+            doc /* Simulator stopped and resting high, 5 V setting. Compared with the lowest Q2 threshold. */
+            @DesignCheck { expected = ExpectedResultKind::passes; }
+            TachRestCases::jumpAtSimulator5V < q2ThresholdMinVolts
         }
         constraint latchReleasesAtMaxRestLevel {
-            doc /* PWR-8 at 14.4 V. */
-            @DesignCheck { expected = ExpectedResultKind::fails; openItemId = "OI-2"; }
-            TachRestCases::wakeAtMaxRestLevel < q2ThresholdMinVolts
+            doc /* PWR-8 at 14.4 V, worst-case capacitors and Q2. */
+            @DesignCheck { expected = ExpectedResultKind::passes; }
+            TachRestCases::jumpAtMaxRestLevel < q2ThresholdMinVolts
+        }
+        constraint tachHoldsLatchAtIdle {
+            doc /* PWR-5 on the simulator 12 V setting, against the highest Q2 threshold. */
+            @DesignCheck { expected = ExpectedResultKind::passes; }
+            TachRestCases::heldAt12V > q2ThresholdMaxVolts
+        }
+        constraint tachHoldsLatchAtOnePulsePerRev {
+            doc /* PWR-5 at 12 V if the CDI gives only one pulse per rev. */
+            @DesignCheck { expected = ExpectedResultKind::passes; }
+            TachRestCases::heldAt12VOnePulse > q2ThresholdMaxVolts
+        }
+        constraint weakTachHoldsLatch {
+            doc /* PWR-5 with 5 V pulses, against the highest Q2 threshold. Passes for a typical Q2. */
+            @DesignCheck { expected = ExpectedResultKind::fails; openItemId = "OI-19"; }
+            TachRestCases::heldAtWeakPeak > q2ThresholdMaxVolts
         }
         constraint r7RatingAt12V {
             @DesignCheck { expected = ExpectedResultKind::passes; }
@@ -450,18 +477,13 @@ package DashAnalysis {
         }
         constraint r7RatingAt40V {
             doc /* SNS-2 upper limit, steady level or an AC square wave. */
-            @DesignCheck { expected = ExpectedResultKind::fails; openItemId = "OI-3"; }
+            @DesignCheck { expected = ExpectedResultKind::passes; }
             TachResistorCases::powerAt40V <= tachResistorRatingWatts
         }
         constraint r7RatingAt40VPulsed {
             doc /* 0 to 40 V pulses at half duty. */
             @DesignCheck { expected = ExpectedResultKind::passes; }
             TachResistorCases::pulsedPowerAt40V <= tachResistorRatingWatts
-        }
-        constraint oneWattR7RatingAt40V {
-            doc /* The 1 W part suggested by OI-3. */
-            @DesignCheck { expected = ExpectedResultKind::passes; }
-            TachResistorCases::powerAt40V <= 1.0
         }
         constraint weakTachSignalSwitchesOpto {
             doc /* Transfer ratio needed on the simulator 5 V setting against the guaranteed one. */
@@ -499,7 +521,7 @@ package DashAnalysis {
             BuzzerCases::neededGain <= saturationGain
         }
         constraint soakCycleFits {
-            doc /* Dash off before the next simulated start, worst case. Needs OI-2 fixed first. */
+            doc /* Dash off before the next simulated start, worst case. */
             @DesignCheck { expected = ExpectedResultKind::passes; }
             SoakCases::worstCaseMargin > 0.0
         }
@@ -514,11 +536,7 @@ package DashAnalysis {
             SensorSupplyCases::atMinBattery >= minPaddleSupplyVolts
         }
 
-        #affectedBy dependency from schematicOilDecodeMatchesManual to 'OI-1';
-        #affectedBy dependency from latchReleasesOnSimulator12V to 'OI-2';
-        #affectedBy dependency from latchReleasesOnSimulator5V to 'OI-2';
-        #affectedBy dependency from latchReleasesAtMaxRestLevel to 'OI-2';
-        #affectedBy dependency from r7RatingAt40V to 'OI-3';
+        #affectedBy dependency from weakTachHoldsLatch to 'OI-19';
         #affectedBy dependency from weakTachSignalSwitchesOpto to 'OI-9';
         #affectedBy dependency from uncorrectedDiodeDropWithinLimit to 'OI-4';
         #affectedBy dependency from uncalibratedDividerWithinLimit to 'OI-4';

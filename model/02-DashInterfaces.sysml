@@ -21,7 +21,7 @@ package DashInterfaces {
     }
 
     port def TachPort {
-        doc /* Tach line from the CDI, J1-4. Waveform and resting level unknown (TBD-1, OI-2). */
+        doc /* Tach line from the CDI, J1-4. Waveform and resting level unknown (TBD-1). */
         in item tachPulses : PulseSignal;
     }
 

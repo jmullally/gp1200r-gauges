@@ -5,7 +5,6 @@ package DashTraceability {
      *
      * A satisfy link states design intent. The dash is not built, so none is proven until its
      * verification case passes. Open items in DashRequirements list the known risks.
-     * PWR-8 is the one requirement that the design as drawn is known not to meet.
      */
 
     private import DashRequirements::*;
@@ -23,7 +22,7 @@ package DashTraceability {
         satisfy engineKeepsPower by operationalContext.dash;
         satisfy afterRideShutoff by operationalContext.dash;
         satisfy offStateCurrent by operationalContext.dash;
-        assert not satisfy shutoffAnyTachLevel by operationalContext.dash; // OI-2: a steady tach level holds the latch on.
+        satisfy shutoffAnyTachLevel by operationalContext.dash;
         satisfy supplyRange by operationalContext.dash;
         satisfy crankingDip by operationalContext.dash;
         satisfy reversePolarity by operationalContext.dash;

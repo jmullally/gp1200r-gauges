@@ -242,7 +242,7 @@ package DashParts {
         part pin11 : ConnectorPin {
             :>> number = 11; :>> net = "OIL";
             :>> skiWire = "L, white 2-pin";
-            :>> carries = "Oil sensor, 300, 100 or 0 ohm to ground";
+            :>> carries = "Oil sensor, 0 ohm full, 100 ohm mid or 300 ohm low, to ground";
         }
         part pin12 : ConnectorPin {
             :>> number = 12; :>> net = "BUZ-";
@@ -269,7 +269,6 @@ package DashParts {
 
     part def ButtonConnector {
         doc /* J2. Two buttons need four conductors. */
-        @Issue { text = "OI-5: the parts list has a 2-pin connector here; four pins are modeled."; }
         attribute refDes : String = "J2";
         port v12p : Terminal { doc /* Feeds BTN1. */ }
         port btn1 : Terminal { doc /* BTN1 signal, 12 V when pressed. */ }
@@ -304,7 +303,7 @@ package DashParts {
     // =========================================================================
 
     part def WakeInput {
-        doc /* Supporting part: one of three identical resistor and diode feeds into WAKE. */
+        doc /* Supporting part: the resistor and diode feed into WAKE used by the start wire and BTN1. */
         port signal : Terminal;
         port wake : Terminal;
         part seriesResistor : Resistor { :>> resistance = 10 ['kΩ']; }
@@ -314,10 +313,36 @@ package DashParts {
         connect blockingDiode.cathode to wake;
     }
 
+    part def TachWakeInput {
+        doc /* Supporting part: charge pump from the tach line into WAKE. Pulses pass a little charge
+             * each; a steady level passes none, so the dash can switch off (PWR-8, AN-9). */
+        port signal : Terminal;
+        port wake : Terminal;
+        port ground : Terminal;
+        port pumpNode : Terminal;
+        part seriesResistor : Resistor { :>> resistance = 10 ['kΩ']; }
+        part couplingCapacitor : Capacitor {
+            doc /* Film or X7R ceramic. Not polarized, so either way round. */
+            :>> refDes = "C7"; :>> capacitance = 0.1E-6 [F]; :>> ratedVoltage = 100 [V];
+        }
+        part resetDiode : SignalDiode {
+            doc /* Resets C7 on each falling edge. */
+            :>> refDes = "D9";
+        }
+        part blockingDiode : SignalDiode;
+        connect signal to seriesResistor.a;
+        connect seriesResistor.b to couplingCapacitor.positive;
+        connect couplingCapacitor.negative to pumpNode;
+        connect resetDiode.anode to ground;
+        connect resetDiode.cathode to pumpNode;
+        connect pumpNode to blockingDiode.anode;
+        connect blockingDiode.cathode to wake;
+    }
+
     part def PowerSection {
         doc /* Protection, wake latch and 5 V supply. Q1 is on while either Q2 (WAKE) or
              * Q3 (HOLD) pulls its gate down. */
-        @Issue { text = "OI-2: a steady tach level above about 1.4 to 3.6 V keeps WAKE charged, so Q1 never turns off (PWR-8 is not met)."; }
+        @Issue { text = "OI-19: weak tach pulses may not hold the latch on without HOLD."; }
 
         // Section boundary
         port skiPower : SkiPowerPort;
@@ -393,7 +418,7 @@ package DashParts {
             :>> refDes = "D5"; :>> partNumber = "1N4742A"; :>> zenerVoltage = 12 [V];
         }
         part startWake : WakeInput { doc /* From Ch, J1-3. */ }
-        part tachWake : WakeInput { doc /* From G, J1-4. Keeps power on while the engine runs. */ }
+        part tachWake : TachWakeInput { doc /* From G, J1-4. Keeps power on while the engine runs. */ }
         part buttonWake : WakeInput { doc /* From BTN1. */ }
 
         // Hold path
@@ -450,6 +475,7 @@ package DashParts {
         connect btn1 to buttonWake.signal;
         connect startWake.wake to wakeNode;
         connect tachWake.wake to wakeNode;
+        connect tachWake.ground to ground;
         connect buttonWake.wake to wakeNode;
         connect wakeNode to wakeClamp.cathode;
         connect wakeClamp.anode to ground;
@@ -495,8 +521,7 @@ package DashParts {
 
         // Tach
         part tachResistor : Resistor {
-            @Issue { text = "OI-3: dissipates 0.68 W with a steady 40 V, above the 0.5 W rating (AN-6)."; }
-            :>> refDes = "R7"; :>> resistance = 2.2 ['kΩ']; :>> powerRating = 0.5 [W];
+            :>> refDes = "R7"; :>> resistance = 2.2 ['kΩ']; :>> powerRating = 1 [W];
         }
         part tachOpto : Optocoupler { :>> refDes = "U2"; :>> inputKind = OptoInputKind::pulse; }
         part tachLedDiode : SignalDiode {
@@ -1024,9 +1049,10 @@ package DashParts {
             :>> wires = ("R/W", "Y", "B");
         }
         part fuelConnector : MeterConnector {
-            doc /* Fuel sender. The photos do not show which half it is: 6187-2581 (pin) or 6180-2591 (socket). */
+            doc /* Fuel sender. The meter side is a socket. 6180-2593 (mate 6187-2583) is proposed, not confirmed: the openings look different. */
             @ValueStatus { kind = ValueStatusKind::tbd; specRef = "TBD-16"; }
             :>> housingColor = "green"; :>> ways = 2;
+            :>> contact = ContactKind::socket;
             :>> wires = ("W/L", "B");
         }
         part oilConnector : MeterConnector {
@@ -1413,10 +1439,10 @@ package DashParts {
             doc /* Worst case: 0.1 s press at 11.5 V, low C2, high Q2 threshold, zener leakage. About 7 s is typical. */
             @ValueStatus { kind = ValueStatusKind::calculated; specRef = "AN-1, PWR-4"; }
         }
-        attribute maxTachRestLevel : ElectricPotentialDifferenceValue default 1.4 [V] {
-            doc /* Highest steady tach level at which the latch is sure to release, worst-case
-                 * Q2. PWR-8 asks for 14.4 V, so the design as drawn does not comply. */
-            @ValueStatus { kind = ValueStatusKind::calculated; specRef = "AN-9, OI-2, PWR-8"; }
+        attribute maxTachRestLevel : ElectricPotentialDifferenceValue default 40 [V] {
+            doc /* Highest steady tach level at which the latch is sure to release. C7 blocks any
+                 * steady level; 40 V is the limit of the tach input (SNS-2). */
+            @ValueStatus { kind = ValueStatusKind::calculated; specRef = "AN-9, PWR-8"; }
         }
 
         // ---- Design targets ----
@@ -1437,7 +1463,7 @@ package DashParts {
             @ValueStatus { kind = ValueStatusKind::designTarget; specRef = "SNS-2"; }
         }
         attribute maxTachAmplitude : ElectricPotentialDifferenceValue default 40 [V] {
-            doc /* A steady 40 V overloads R7 (OI-3). */
+            doc /* R7 dissipates 0.68 W at a steady 40 V, within its 1 W rating (AN-6). */
             @ValueStatus { kind = ValueStatusKind::designTarget; specRef = "SNS-2"; }
         }
         attribute paddleSupplyVoltage : ElectricPotentialDifferenceValue
